@@ -8,7 +8,16 @@ import {
   systemAnomalies,
   type Tiles,
 } from "@/entities/game/anomalies";
-import { summarizeZone, type UnitRow } from "./fleetMath";
+import type { UnitRow } from "./fleetMath";
+import {
+  factionRows,
+  isGroundForce,
+  isMech,
+  isPds,
+  isShip,
+  pickedAttackerRows,
+  type PlayerFor,
+} from "./forceRows";
 import {
   combatTechs,
   getUnitModifiers,
@@ -133,7 +142,6 @@ const CALC_TF_ABILITY_EFFECTS: Record<string, string> = {
 const TF_MUNITIONS_RESERVES = "tf-munitions";
 const TF_PLANESPLITTER = "tf-planesplitter";
 const TF_SMOTHERING_PRESENCE = "tf-smotheringpresence";
-
 
 /**
  * Genomes ti4calc.leviatas.com models, keyed by our leader id and mapped to its
@@ -374,27 +382,9 @@ function bestOwnedUnit(
     );
 }
 
-type PlayerFor = (faction: string) => PlayerData | undefined;
 type BattlePlace = "space" | "ground";
 type Side = "attacker" | "defender";
 type Force = { faction: string; rows: UnitRow[] };
-
-function factionRows(
-  unitsByFaction: Tile["unitsByFaction"] | undefined,
-  faction: string,
-  playerFor: PlayerFor,
-): UnitRow[] {
-  return (
-    summarizeZone(unitsByFaction, playerFor, () => false).find(
-      (summary) => summary.faction === faction,
-    )?.rows ?? []
-  );
-}
-
-const isPds = (row: UnitRow) => row.unit.baseType === "pds";
-const isMech = (row: UnitRow) => row.unit.baseType === "mech";
-const isShip = (row: UnitRow) => !!row.unit.isShip;
-const isGroundForce = (row: UnitRow) => !!row.unit.isGroundForce;
 
 /**
  * The faction's PDS in systems adjacent to the battle whose space cannon
@@ -795,42 +785,6 @@ export function buildSystemBattleUrl(
     playerFor,
     tiles,
   );
-}
-
-/**
- * The forces a picked attacker brings out of its zones. From a planet, its
- * ground forces there; from any zone of a system, whatever it has in that
- * system's space area, ships and ground forces waiting to land, counted once
- * however many zones of the system are picked.
- */
-function pickedAttackerRows(
-  tiles: Tiles,
-  picks: BattleAttackerPick[],
-  playerFor: PlayerFor,
-): UnitRow[] {
-  const rows: UnitRow[] = [];
-  const positions = new Set(picks.map((pick) => pick.position));
-  for (const position of positions) {
-    const tile = tiles[position];
-    if (!tile) continue;
-    for (const pick of picks) {
-      if (pick.position !== position || !pick.planetId) continue;
-      const planet = tile.planets[pick.planetId];
-      if (!planet) continue;
-      rows.push(
-        ...factionRows(planet.unitsByFaction, pick.faction, playerFor).filter(
-          isGroundForce,
-        ),
-      );
-    }
-    const faction = picks[0].faction;
-    rows.push(
-      ...factionRows(tile.unitsByFaction, faction, playerFor).filter(
-        (row) => isShip(row) || isGroundForce(row),
-      ),
-    );
-  }
-  return rows;
 }
 
 /**
