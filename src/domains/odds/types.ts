@@ -61,7 +61,15 @@ export type CombatOddsSwitch = {
   description: string;
 };
 
+/** A unit type the side owns once the scenario's technologies apply. */
+export type CombatOddsUnit = {
+  asyncId: string;
+  name: string;
+  sustains: boolean;
+};
+
 export type CombatOddsSideOptions = {
+  units: CombatOddsUnit[];
   techs: CombatOddsTech[];
   switches: CombatOddsSwitch[];
 };

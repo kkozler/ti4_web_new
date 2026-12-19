@@ -6,7 +6,6 @@ import {
   Alert,
   Button,
   Loader,
-  MultiSelect,
   NumberInput,
   SegmentedControl,
   Select,
@@ -50,6 +49,7 @@ import type {
   CombatOddsScope,
   CombatOddsSideOptions,
 } from "./types";
+import { TechPicker } from "./TechPicker";
 import styles from "./OddsTab.module.css";
 
 const SCOPE_LABELS: Record<CombatOddsScope, string> = {
@@ -301,11 +301,21 @@ function SideColumn({
   onFaction: (faction: string) => void;
 }) {
   const name = helpers.displayName(side.faction);
-  const shown = side.units.filter((unit) => inScope(unit, draft.scope));
-  const addable = addableUnits(
-    helpers.playerFor(side.faction),
-    side.units,
-  ).filter((unit) => inScope(unit, draft.scope));
+  const offered = new Map(
+    (options?.units ?? []).map((unit) => [unit.asyncId, unit]),
+  );
+  const asOffered = (unit: OddsUnit): OddsUnit => {
+    const match = offered.get(unit.asyncId);
+    return match
+      ? { ...unit, name: match.name, sustains: match.sustains }
+      : unit;
+  };
+  const shown = side.units
+    .filter((unit) => inScope(unit, draft.scope))
+    .map(asOffered);
+  const addable = addableUnits(helpers.playerFor(side.faction), side.units)
+    .filter((unit) => inScope(unit, draft.scope))
+    .map(asOffered);
   const hasPlanets = !!tile && Object.keys(tile.planets).length > 0;
   const pdsPlanet = draft.scope === "SPACE" ? null : draft.planet;
   const pds =
@@ -394,14 +404,8 @@ function SideColumn({
       )}
 
       {options && (
-        <MultiSelect
-          label="Technologies"
-          size="xs"
-          placeholder="None"
-          data={options.techs.map((tech) => ({
-            value: tech.id,
-            label: tech.name,
-          }))}
+        <TechPicker
+          techs={options.techs}
           value={techs}
           onChange={(value) => onChange({ ...side, techs: value })}
         />
