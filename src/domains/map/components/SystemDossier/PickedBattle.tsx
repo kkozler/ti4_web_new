@@ -8,6 +8,8 @@ import { useGameData } from "@/state/useGameContext";
 import type { Tile } from "@/entities/game/types";
 import { buildPickedBattleUrl } from "./battleCalcLink";
 import type { FactionHelpers } from "./useFactionHelpers";
+import { OddsLink } from "./combatOdds/OddsLink";
+import { scopesFor } from "./combatOdds/prefill";
 import styles from "./SystemDossier.module.css";
 
 function zoneName(pick: BattleAttackerPick): string {
@@ -95,6 +97,22 @@ export function PickedBattleActions({
           </a>
         </Tooltip>
       )}
+      <OddsLink
+        helpers={helpers}
+        className={styles.pickCalc}
+        matchup={
+          url && attacker
+            ? {
+                position: tile.position,
+                planet: planetId,
+                attacker,
+                defender: faction,
+                picks,
+                scopes: scopesFor(tile, planetId),
+              }
+            : null
+        }
+      />
       <Tooltip label={pickTitle} multiline maw={260}>
         <button
           type="button"

@@ -26,6 +26,8 @@ import {
   ForceRow,
 } from "./ForceRow";
 import { PickedBattleActions } from "./PickedBattle";
+import { OddsLink } from "./combatOdds/OddsLink";
+import { scopesFor } from "./combatOdds/prefill";
 import type { FactionHelpers } from "./useFactionHelpers";
 import styles from "./SystemDossier.module.css";
 
@@ -238,6 +240,19 @@ export function PlanetBand({
           <CalcLink
             url={calcUrl}
             title={`Ground combat on ${planet.name} in the battle calculator`}
+          />
+          <OddsLink
+            helpers={helpers}
+            matchup={
+              sides && {
+                position: tile.position,
+                planet: planetId,
+                attacker: sides.attacker.faction,
+                defender: sides.defender.faction,
+                picks: null,
+                scopes: scopesFor(tile, planetId),
+              }
+            }
           />
         </span>
       </header>

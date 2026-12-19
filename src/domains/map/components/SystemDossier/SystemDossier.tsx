@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useGameState } from "@/api/useGameState";
 import { CloseButton, Image } from "@/ds";
@@ -40,6 +40,8 @@ import {
 } from "./ForceRow";
 import { EconomicFigure, PlanetBand } from "./PlanetBand";
 import { PickedAttackerNote, PickedBattleActions } from "./PickedBattle";
+import { OddsLink } from "./combatOdds/OddsLink";
+import { scopesFor, systemScopes } from "./combatOdds/prefill";
 import { useFactionHelpers, type FactionHelpers } from "./useFactionHelpers";
 import { UnitSheetContext, useUnitSheet, type SheetUnit } from "./unitSheet";
 import styles from "./SystemDossier.module.css";
@@ -205,6 +207,19 @@ function SpaceBand({
           <CalcLink
             url={calcUrl}
             title="Space combat here in the battle calculator"
+          />
+          <OddsLink
+            helpers={helpers}
+            matchup={
+              sides && {
+                position: tile.position,
+                planet: null,
+                attacker: sides.attacker.faction,
+                defender: sides.defender.faction,
+                picks: null,
+                scopes: scopesFor(tile, null),
+              }
+            }
           />
         </span>
       </header>
@@ -412,6 +427,8 @@ function Flavour({ planetIds }: { planetIds: string[] }) {
  * contested system the attacker rides along on each, so it gets no link of
  * its own unless it is the only one there. A picked attacker, gathered from
  * any zones and systems, takes the place of the system's own attacker.
+ * Beside each fight, a player seated on one of its sides gets the bot's odds
+ * for it.
  */
 function SystemBattleLinks({
   tile,
@@ -449,24 +466,41 @@ function SystemBattleLinks({
     if (!url) return null;
     const versus = attacker && attacker !== faction;
     return (
-      <a
-        key={faction}
-        className={cx(styles.btn, index === 0 && styles.btnPrimary)}
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={
-          versus
-            ? `Open ti4calc.leviatas.com with ${helpers.displayName(attacker)} attacking ${helpers.displayName(faction)}, ships and ground forces`
-            : `Open ti4calc.leviatas.com with all of ${helpers.displayName(faction)}'s ships and ground forces here set as the defender`
-        }
-      >
-        <IconSwords size={13} aria-hidden />
-        Battle calc
-        {versus && <FactionIcon faction={attacker} w={14} h={14} />}
-        {versus && <span className={styles.versus}>vs</span>}
-        <FactionIcon faction={faction} w={14} h={14} />
-      </a>
+      <Fragment key={faction}>
+        <a
+          className={cx(styles.btn, index === 0 && styles.btnPrimary)}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={
+            versus
+              ? `Open ti4calc.leviatas.com with ${helpers.displayName(attacker)} attacking ${helpers.displayName(faction)}, ships and ground forces`
+              : `Open ti4calc.leviatas.com with all of ${helpers.displayName(faction)}'s ships and ground forces here set as the defender`
+          }
+        >
+          <IconSwords size={13} aria-hidden />
+          Battle calc
+          {versus && <FactionIcon faction={attacker} w={14} h={14} />}
+          {versus && <span className={styles.versus}>vs</span>}
+          <FactionIcon faction={faction} w={14} h={14} />
+        </a>
+        <OddsLink
+          helpers={helpers}
+          variant="button"
+          matchup={
+            versus
+              ? {
+                  position: tile.position,
+                  planet: null,
+                  attacker,
+                  defender: faction,
+                  picks: picked ? picks : null,
+                  scopes: systemScopes(tile),
+                }
+              : null
+          }
+        />
+      </Fragment>
     );
   });
 }
