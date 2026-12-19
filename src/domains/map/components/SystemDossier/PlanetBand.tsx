@@ -26,8 +26,8 @@ import {
   ForceRow,
 } from "./ForceRow";
 import { PickedBattleActions } from "./PickedBattle";
-import { OddsLink } from "./combatOdds/OddsLink";
-import { scopesFor } from "./combatOdds/prefill";
+import { OddsLink } from "./OddsLink";
+import { scopesFor } from "@/domains/odds/prefill";
 import type { FactionHelpers } from "./useFactionHelpers";
 import styles from "./SystemDossier.module.css";
 

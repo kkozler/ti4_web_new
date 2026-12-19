@@ -1,9 +1,15 @@
 import type { ComponentType } from "react";
-import { IconLayoutGrid, IconMap, IconTarget, IconUsers } from "@tabler/icons-react";
+import {
+  IconLayoutGrid,
+  IconMap,
+  IconPercentage,
+  IconTarget,
+  IconUsers,
+} from "@tabler/icons-react";
 
 type Breakpoint = "xs" | "sm" | "md" | "lg" | "xl";
 
-type MainTabValue = "map" | "objectives" | "general" | "players";
+type MainTabValue = "map" | "objectives" | "general" | "players" | "odds";
 
 type MainTabConfig = {
   value: MainTabValue;
@@ -11,6 +17,8 @@ type MainTabConfig = {
   Icon: ComponentType<{ size?: number }>;
   visibleFrom?: Breakpoint;
   hideOnMobile?: boolean;
+  /** Shown only to a player seated in a game that is not Fog of War. */
+  seatedOnly?: boolean;
 };
 
 export const MAIN_TAB_CONFIGS: MainTabConfig[] = [
@@ -37,5 +45,12 @@ export const MAIN_TAB_CONFIGS: MainTabConfig[] = [
     label: "Player",
     Icon: IconUsers,
     visibleFrom: "sm",
+  },
+  {
+    value: "odds",
+    label: "Odds",
+    Icon: IconPercentage,
+    visibleFrom: "sm",
+    seatedOnly: true,
   },
 ];

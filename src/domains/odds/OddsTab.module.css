@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
   color: var(--ds-ink);
   font-size: var(--text-body);
 }
@@ -36,10 +38,9 @@
 }
 
 .loading {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
   color: var(--ds-ink-lo);
 }
 
@@ -111,7 +112,7 @@
 
 .sides {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 12px;
 }
 
@@ -142,6 +143,19 @@
 
 .sideHead .label {
   margin-left: auto;
+  white-space: nowrap;
+}
+
+.sideHead > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.calculate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .unit {
@@ -172,12 +186,6 @@
 
 /* ---------- Switches ---------- */
 
-.switches {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-}
-
 .switchGroup {
   display: flex;
   flex-direction: column;
@@ -185,11 +193,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.dropped {
-  text-decoration: line-through;
-  color: var(--ds-ink-lo);
 }
 
 .note {

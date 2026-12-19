@@ -8,8 +8,8 @@ import { useGameData } from "@/state/useGameContext";
 import type { Tile } from "@/entities/game/types";
 import { buildPickedBattleUrl } from "./battleCalcLink";
 import type { FactionHelpers } from "./useFactionHelpers";
-import { OddsLink } from "./combatOdds/OddsLink";
-import { scopesFor } from "./combatOdds/prefill";
+import { OddsLink } from "./OddsLink";
+import { scopesFor } from "@/domains/odds/prefill";
 import styles from "./SystemDossier.module.css";
 
 function zoneName(pick: BattleAttackerPick): string {

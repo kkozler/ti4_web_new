@@ -40,8 +40,8 @@ import {
 } from "./ForceRow";
 import { EconomicFigure, PlanetBand } from "./PlanetBand";
 import { PickedAttackerNote, PickedBattleActions } from "./PickedBattle";
-import { OddsLink } from "./combatOdds/OddsLink";
-import { scopesFor, systemScopes } from "./combatOdds/prefill";
+import { OddsLink, SystemOddsLink } from "./OddsLink";
+import { scopesFor, systemScopes } from "@/domains/odds/prefill";
 import { useFactionHelpers, type FactionHelpers } from "./useFactionHelpers";
 import { UnitSheetContext, useUnitSheet, type SheetUnit } from "./unitSheet";
 import styles from "./SystemDossier.module.css";
@@ -427,8 +427,7 @@ function Flavour({ planetIds }: { planetIds: string[] }) {
  * contested system the attacker rides along on each, so it gets no link of
  * its own unless it is the only one there. A picked attacker, gathered from
  * any zones and systems, takes the place of the system's own attacker.
- * Beside each fight, a player seated on one of its sides gets the bot's odds
- * for it.
+ * Beside each fight, a player seated in the game can send it to the Odds tab.
  */
 function SystemBattleLinks({
   tile,
@@ -663,6 +662,7 @@ export function SystemDossier({
             helpers={helpers}
             attacker={attacker}
           />
+          <SystemOddsLink tile={tile} helpers={helpers} attacker={attacker} />
         </footer>
       </div>
     </UnitSheetContext>

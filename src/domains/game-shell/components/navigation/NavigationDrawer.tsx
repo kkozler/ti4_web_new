@@ -25,13 +25,15 @@ import { OpenGameForm } from "@/domains/tabs/components/OpenGameButton";
 import { generateColorGradient } from "@/entities/lookup/colors";
 import { useTabLabelEditing } from "@/domains/tabs/hooks/useTabLabelEditing";
 import type { EnrichedTab } from "@/domains/tabs/hooks/useTabManagement";
-import { MAIN_TAB_CONFIGS } from "@/domains/game-shell/components/mainTabs";
+import type { MAIN_TAB_CONFIGS } from "@/domains/game-shell/components/mainTabs";
 import { useUser } from "@/api/auth/useUser";
 
 type NavigationDrawerProps = {
   opened: boolean;
   onClose: () => void;
   activeTab: string;
+  /** The main tabs this viewer can open. */
+  tabs: typeof MAIN_TAB_CONFIGS;
   onTabChange: (tab: string) => void;
   gameId: string;
   activeTabs: EnrichedTab[];
@@ -48,6 +50,7 @@ export function NavigationDrawer({
   opened,
   onClose,
   activeTab,
+  tabs,
   onTabChange,
   gameId,
   activeTabs,
@@ -161,7 +164,7 @@ export function NavigationDrawer({
               }}
             />
           )}
-          {MAIN_TAB_CONFIGS.map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.Icon;
             return (
               <NavLink

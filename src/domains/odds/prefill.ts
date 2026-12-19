@@ -4,22 +4,18 @@ import type { BattleAttackerPick } from "@/state/appStore";
 import { fightsAsShip } from "@/entities/game/unitModifiers";
 import type { PlayerData } from "@/entities/data/types";
 import { getUnitData } from "@/entities/lookup/units";
-import type { UnitRow } from "../fleetMath";
+import type { UnitRow } from "@/domains/map/components/SystemDossier/fleetMath";
 import {
   factionRows,
   isGroundForce,
-  isShip,
+  isPds,
   pickedAttackerRows,
   type PlayerFor,
-} from "../forceRows";
-import type {
-  CombatOddsRequest,
-  CombatOddsScope,
-  CombatOddsSide,
-} from "./types";
+} from "@/domains/map/components/SystemDossier/forceRows";
+import type { CombatOddsScope } from "./types";
 
 /**
- * A fight the odds panel opens on: who attacks whom, where. `planet` is the
+ * A fight the Odds tab opens on: who attacks whom, where. `planet` is the
  * planet the fight is about when it opened on one; `picks`, when set, gathers
  * the attacker from the picked zones instead of the defending system.
  */
@@ -32,17 +28,16 @@ export type CombatOddsMatchup = {
   scopes: CombatOddsScope[];
 };
 
-/** One unit type on one side, as the panel edits it. */
+/** One unit type on one side, as the tab edits it. */
 export type OddsUnit = {
   asyncId: string;
   name: string;
   count: number;
   damaged: number;
   sustains: boolean;
+  ship: boolean;
+  groundForce: boolean;
 };
-
-export type OddsForce = { faction: string; units: OddsUnit[] };
-export type OddsForces = { attacker: OddsForce; defender: OddsForce };
 
 /**
  * The scopes a fight can be run in. A planet's fight is a ground combat, or
@@ -69,7 +64,8 @@ export function systemScopes(tile: Tile): CombatOddsScope[] {
     : ["SPACE"];
 }
 
-const fightsInSpace = (row: UnitRow) => isShip(row) || fightsAsShip(row.unit);
+const fightsInSpace = (row: UnitRow) =>
+  !!row.unit.isShip || fightsAsShip(row.unit);
 
 /**
  * The planet a campaign invades when the fight did not open on one: the first
@@ -92,7 +88,7 @@ export function defaultCampaignPlanet(
 }
 
 /** Sums rows into one entry per unit type, in the order the types first appear. */
-function toForce(faction: string, rows: UnitRow[]): OddsForce {
+function toUnits(rows: UnitRow[]): OddsUnit[] {
   const byId = new Map<string, OddsUnit>();
   for (const row of rows) {
     const entry = byId.get(row.asyncId) ?? {
@@ -101,100 +97,75 @@ function toForce(faction: string, rows: UnitRow[]): OddsForce {
       count: 0,
       damaged: 0,
       sustains: !!row.unit.sustainDamage,
+      ship: fightsInSpace(row),
+      groundForce: isGroundForce(row),
     };
     entry.count += row.count;
     entry.damaged += row.sustained;
     byId.set(row.asyncId, entry);
   }
-  return { faction, units: [...byId.values()] };
+  return [...byId.values()];
 }
 
 /**
- * Each side's combat units for the scope, read from the board. Space combat
- * takes the ships in the space area; ground combat takes the defender's
- * ground forces on the planet against the attacker's there and in the space
- * area, waiting to land; a campaign takes both. Structures and bombarding
- * ships stay out: the bot reads those from the system itself.
+ * Each side's combat units read from the board, ships and ground forces
+ * together; the tab shows the ones the chosen combat uses. The attacker
+ * brings what it has in the system, or its picked zones; the defender its
+ * ships in the space area and its ground forces on the planet.
  */
-export function prefillForces(
+export function boardUnits(
   tiles: Tiles | undefined,
-  matchup: CombatOddsMatchup,
-  scope: CombatOddsScope,
+  position: string,
   planetId: string | null,
+  attacker: string,
+  defender: string,
+  picks: BattleAttackerPick[] | null,
   playerFor: PlayerFor,
-): OddsForces {
-  const tile = tiles?.[matchup.position];
+): { attacker: OddsUnit[]; defender: OddsUnit[] } {
+  const tile = tiles?.[position];
   const planet = planetId ? tile?.planets[planetId] : undefined;
-  const zoneRows = (faction: string) => ({
-    space: tile ? factionRows(tile.unitsByFaction, faction, playerFor) : [],
-    planet: planet
-      ? factionRows(planet.unitsByFaction, faction, playerFor)
-      : [],
-  });
+  const space = (faction: string) =>
+    tile ? factionRows(tile.unitsByFaction, faction, playerFor) : [];
+  const onPlanet = (faction: string) =>
+    planet ? factionRows(planet.unitsByFaction, faction, playerFor) : [];
 
-  const attackerZones = zoneRows(matchup.attacker);
   const attackerRows =
-    matchup.picks && tiles
-      ? pickedAttackerRows(tiles, matchup.picks, playerFor)
-      : [...attackerZones.space, ...attackerZones.planet];
-  const defenderZones = zoneRows(matchup.defender);
-
-  const attacker =
-    scope === "SPACE"
-      ? attackerRows.filter(fightsInSpace)
-      : scope === "GROUND"
-        ? attackerRows.filter(isGroundForce)
-        : attackerRows.filter(
-            (row) => fightsInSpace(row) || isGroundForce(row),
-          );
-  const defender = [
-    ...(scope === "GROUND" ? [] : defenderZones.space.filter(fightsInSpace)),
-    ...(scope === "SPACE" ? [] : defenderZones.planet.filter(isGroundForce)),
+    picks && tiles
+      ? pickedAttackerRows(tiles, picks, playerFor)
+      : [...space(attacker), ...onPlanet(attacker)];
+  const defenderRows = [
+    ...space(defender).filter(fightsInSpace),
+    ...onPlanet(defender).filter(isGroundForce),
   ];
-
+  const fights = (row: UnitRow) => fightsInSpace(row) || isGroundForce(row);
   return {
-    attacker: toForce(matchup.attacker, attacker),
-    defender: toForce(matchup.defender, defender),
+    attacker: toUnits(attackerRows.filter(fights)),
+    defender: toUnits(defenderRows),
   };
 }
 
-function toSide({ faction, units }: OddsForce): CombatOddsSide {
-  const side: CombatOddsSide = { faction, units: {}, damaged: {} };
-  for (const unit of units) {
-    if (unit.count <= 0) continue;
-    side.units[unit.asyncId] = unit.count;
-    const damaged = Math.min(unit.damaged, unit.count);
-    if (unit.sustains && damaged > 0) side.damaged[unit.asyncId] = damaged;
-  }
-  return side;
-}
-
-export function buildRequest(
-  matchup: CombatOddsMatchup,
-  scope: CombatOddsScope,
+/** The PDS a faction has on the planet, or on every planet of the system when none is chosen. */
+export function boardPds(
+  tile: Tile | undefined,
   planetId: string | null,
-  forces: OddsForces,
-  toggles: string[],
-  assumptions: string[],
-): CombatOddsRequest {
-  return {
-    position: matchup.position,
-    planet: scope === "SPACE" ? null : planetId,
-    scope,
-    attacker: toSide(forces.attacker),
-    defender: toSide(forces.defender),
-    toggles,
-    assumptions,
-  };
+  faction: string,
+  playerFor: PlayerFor,
+): number {
+  if (!tile) return 0;
+  const planetIds = planetId ? [planetId] : Object.keys(tile.planets);
+  return planetIds.reduce(
+    (sum, id) =>
+      sum +
+      factionRows(tile.planets[id]?.unitsByFaction, faction, playerFor)
+        .filter(isPds)
+        .reduce((count, row) => count + row.count, 0),
+    0,
+  );
 }
 
-/**
- * The unit types a player owns that fight in the scope and are not on the
- * side yet, for "what if I bring more" questions.
- */
+/** The unit types a player owns that fight and are not on the side yet. */
 export function addableUnits(
   player: PlayerData | undefined,
-  scope: CombatOddsScope,
   present: OddsUnit[],
 ): OddsUnit[] {
   const taken = new Set(present.map((unit) => unit.asyncId));
@@ -202,19 +173,17 @@ export function addableUnits(
   for (const unitId of player?.unitsOwned ?? []) {
     const unit = getUnitData(unitId);
     if (!unit || taken.has(unit.asyncId) || addable.has(unit.asyncId)) continue;
-    const fights =
-      scope === "SPACE"
-        ? unit.isShip
-        : scope === "GROUND"
-          ? unit.isGroundForce
-          : unit.isShip || unit.isGroundForce;
-    if (!fights) continue;
+    const ship = !!unit.isShip || fightsAsShip(unit);
+    const groundForce = !!unit.isGroundForce;
+    if (!ship && !groundForce) continue;
     addable.set(unit.asyncId, {
       asyncId: unit.asyncId,
       name: unit.name,
       count: 0,
       damaged: 0,
       sustains: !!unit.sustainDamage,
+      ship,
+      groundForce,
     });
   }
   return [...addable.values()];

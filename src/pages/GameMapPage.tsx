@@ -41,6 +41,9 @@ import { MobileHandSheet } from "@/domains/game-shell/components/SecretHand";
 import { MobileEventsSheet } from "@/domains/game-shell/components/GameEventPanel";
 import { useSecretHandAccess } from "@/domains/game-shell/components/SecretHand/useSecretHandAccess";
 import { GameVersionBadge } from "@/domains/game-shell/components/GameVersionBadge";
+import { OddsTab } from "@/domains/odds/OddsTab";
+import { useOddsStore } from "@/domains/odds/oddsStore";
+import { useCanRunOdds } from "@/domains/odds/useViewerFaction";
 
 const REQUIRED_VERSION_SCHEMA = 5;
 
@@ -107,6 +110,17 @@ function GameMapContent({ pannable, onShowOldUI }: ContentProps) {
     );
   };
 
+  const canRunOdds = useCanRunOdds(gameId);
+  const mainTabs = MAIN_TAB_CONFIGS.filter(
+    (tab) => !tab.seatedOnly || canRunOdds,
+  );
+  const oddsFocus = useOddsStore((state) => state.focus);
+  const [shownOddsFocus, setShownOddsFocus] = useState(oddsFocus);
+  if (oddsFocus !== shownOddsFocus) {
+    setShownOddsFocus(oddsFocus);
+    if (oddsFocus?.gameId === gameId) changeActiveTab("odds");
+  }
+
   const activePlayerName = data?.playerData?.find((p) => p.active)?.userName;
   useDocumentTitle(
     activePlayerName
@@ -161,7 +175,7 @@ function GameMapContent({ pannable, onShowOldUI }: ContentProps) {
             keepMounted
           >
             <Tabs.List className={classes.tabsList}>
-              {MAIN_TAB_CONFIGS.map((tab) => {
+              {mainTabs.map((tab) => {
                 if (tab.hideOnMobile && isMobileDevice()) {
                   return null;
                 }
@@ -247,6 +261,18 @@ function GameMapContent({ pannable, onShowOldUI }: ContentProps) {
                 <GeneralArea />
               </TabContent>
             </TabPanelSection>
+
+            {canRunOdds && (
+              <TabPanelSection
+                value="odds"
+                className={classes.playersTabContent}
+                visited={visitedTabs.has("odds")}
+              >
+                <TabContent gameId={gameId} ready={!!data} isError={isError}>
+                  <OddsTab />
+                </TabContent>
+              </TabPanelSection>
+            )}
           </Tabs>
         </Box>
       </AppShell.Main>
@@ -275,6 +301,7 @@ function GameMapContent({ pannable, onShowOldUI }: ContentProps) {
         opened={drawerOpened}
         onClose={() => setDrawerOpened(false)}
         activeTab={activeTab}
+        tabs={mainTabs}
         onTabChange={changeActiveTab}
         gameId={gameId}
         activeTabs={activeTabs}
