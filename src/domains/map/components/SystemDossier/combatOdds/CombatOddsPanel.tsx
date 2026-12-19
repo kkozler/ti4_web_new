@@ -43,14 +43,6 @@ const SCOPE_LABELS: Record<CombatOddsScope, string> = {
 type SideKey = "attacker" | "defender";
 type SwitchState = Record<string, boolean>;
 
-/**
- * A share of the simulated battles as a fraction. The bot reports shares as
- * fractions; a value above 1 is read as a count out of `iterations`.
- */
-function share(value: number, iterations: number): number {
-  return value > 1 && iterations > 0 ? value / iterations : value;
-}
-
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
 /** The tokens to send: those of the latest switch list that are on, the viewer's choice first. */
@@ -62,10 +54,7 @@ function onTokens(list: CombatOddsToggle[] | undefined, chosen: SwitchState) {
 }
 
 function winShare(result: CombatOddsResult, side: SideKey) {
-  return share(
-    side === "attacker" ? result.attackerWins : result.defenderWins,
-    result.iterations,
-  );
+  return side === "attacker" ? result.attackerWins : result.defenderWins;
 }
 
 function OddsBar({
@@ -77,9 +66,9 @@ function OddsBar({
   matchup: CombatOddsMatchup;
   helpers: FactionHelpers;
 }) {
-  const attacker = share(result.attackerWins, result.iterations);
-  const draw = share(result.draws, result.iterations);
-  const defender = share(result.defenderWins, result.iterations);
+  const attacker = result.attackerWins;
+  const draw = result.draws;
+  const defender = result.defenderWins;
   const attackerName = helpers.displayName(matchup.attacker);
   const defenderName = helpers.displayName(matchup.defender);
   const segments = [
@@ -181,7 +170,7 @@ function ResultBlock({
         {scope !== "SPACE" && result.planetTaken !== null && (
           <div>
             <dt>Planet taken</dt>
-            <dd>{percent(share(result.planetTaken, result.iterations))}</dd>
+            <dd>{percent(result.planetTaken)}</dd>
           </div>
         )}
         <div>
