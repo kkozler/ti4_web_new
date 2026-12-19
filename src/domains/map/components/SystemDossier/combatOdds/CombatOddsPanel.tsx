@@ -16,6 +16,7 @@ import { useGameData } from "@/state/useGameContext";
 import { formatStat } from "../fleetMath";
 import type { FactionHelpers } from "../useFactionHelpers";
 import {
+  addableUnits,
   buildRequest,
   defaultCampaignPlanet,
   prefillForces,
@@ -228,12 +229,14 @@ function SideColumn({
   force,
   isViewer,
   helpers,
+  addable,
   onChange,
 }: {
   side: SideKey;
   force: OddsForce;
   isViewer: boolean;
   helpers: FactionHelpers;
+  addable: OddsUnit[];
   onChange: (force: OddsForce) => void;
 }) {
   const name = helpers.displayName(force.faction);
@@ -267,6 +270,27 @@ function SideColumn({
           }
         />
       ))}
+      {addable.length > 0 && (
+        <Select
+          aria-label={`Add a unit to ${name}`}
+          size="xs"
+          placeholder="Add unit"
+          value={null}
+          data={addable.map((unit) => ({
+            value: unit.asyncId,
+            label: unit.name,
+          }))}
+          onChange={(asyncId) => {
+            const unit = addable.find((u) => u.asyncId === asyncId);
+            if (unit) {
+              onChange({
+                ...force,
+                units: [...force.units, { ...unit, count: 1 }],
+              });
+            }
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -496,6 +520,11 @@ export function CombatOddsPanel({
             force={forces[side]}
             isViewer={viewerSide === side}
             helpers={helpers}
+            addable={addableUnits(
+              helpers.playerFor(forces[side].faction),
+              scope,
+              forces[side].units,
+            )}
             onChange={(force) => setSide(side, force)}
           />
         ))}

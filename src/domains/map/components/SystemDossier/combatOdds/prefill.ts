@@ -2,6 +2,8 @@ import type { Tile } from "@/entities/game/types";
 import type { Tiles } from "@/entities/game/anomalies";
 import type { BattleAttackerPick } from "@/state/appStore";
 import { fightsAsShip } from "@/entities/game/unitModifiers";
+import type { PlayerData } from "@/entities/data/types";
+import { getUnitData } from "@/entities/lookup/units";
 import type { UnitRow } from "../fleetMath";
 import {
   factionRows,
@@ -184,4 +186,36 @@ export function buildRequest(
     toggles,
     assumptions,
   };
+}
+
+/**
+ * The unit types a player owns that fight in the scope and are not on the
+ * side yet, for "what if I bring more" questions.
+ */
+export function addableUnits(
+  player: PlayerData | undefined,
+  scope: CombatOddsScope,
+  present: OddsUnit[],
+): OddsUnit[] {
+  const taken = new Set(present.map((unit) => unit.asyncId));
+  const addable = new Map<string, OddsUnit>();
+  for (const unitId of player?.unitsOwned ?? []) {
+    const unit = getUnitData(unitId);
+    if (!unit || taken.has(unit.asyncId) || addable.has(unit.asyncId)) continue;
+    const fights =
+      scope === "SPACE"
+        ? unit.isShip
+        : scope === "GROUND"
+          ? unit.isGroundForce
+          : unit.isShip || unit.isGroundForce;
+    if (!fights) continue;
+    addable.set(unit.asyncId, {
+      asyncId: unit.asyncId,
+      name: unit.name,
+      count: 0,
+      damaged: 0,
+      sustains: !!unit.sustainDamage,
+    });
+  }
+  return [...addable.values()];
 }
