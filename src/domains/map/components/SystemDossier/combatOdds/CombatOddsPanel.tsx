@@ -340,16 +340,32 @@ function UnlistedDropped({ response }: { response: CombatOddsResponse }) {
   );
 }
 
-function Unmodeled({ items }: { items: string[] }) {
-  if (items.length === 0) return null;
+function Modelled({
+  modelled,
+  matchup,
+  helpers,
+}: {
+  modelled: CombatOddsResponse["modelled"];
+  matchup: CombatOddsMatchup;
+  helpers: FactionHelpers;
+}) {
+  const sides = [
+    { faction: matchup.attacker, items: modelled.attacker },
+    { faction: matchup.defender, items: modelled.defender },
+  ].filter((side) => side.items.length > 0);
   return (
     <details className={styles.unmodeled}>
-      <summary>Not modelled ({items.length})</summary>
-      <ul>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+      <summary>What the simulation includes</summary>
+      {sides.map((side) => (
+        <p key={side.faction}>
+          {helpers.displayName(side.faction)}: {side.items.join(", ")}
+        </p>
+      ))}
+      <p>
+        Unit stats, researched technologies, unlocked leaders, relics and
+        declared modifiers are included. Some abilities the bot resolves through
+        its own buttons are left out, and nobody retreats.
+      </p>
     </details>
   );
 }
@@ -513,7 +529,11 @@ export function CombatOddsPanel({
             />
           </div>
           <UnlistedDropped response={data} />
-          <Unmodeled items={data.unmodeled} />
+          <Modelled
+            modelled={data.modelled}
+            matchup={matchup}
+            helpers={helpers}
+          />
         </>
       )}
     </div>

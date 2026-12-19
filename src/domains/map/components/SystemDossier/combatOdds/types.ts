@@ -46,6 +46,6 @@ export type CombatOddsResponse = {
   assumptions: CombatOddsToggle[];
   /** Requested tokens the bot could not apply to this battle. */
   dropped: string[];
-  /** Effects in play that the simulation leaves out. */
-  unmodeled: string[];
+  /** Effects each side brings that the simulation models without a switch. */
+  modelled: { attacker: string[]; defender: string[] };
 };
