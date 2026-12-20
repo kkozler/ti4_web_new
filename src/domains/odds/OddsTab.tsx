@@ -27,6 +27,7 @@ import { useOddsStore } from "./oddsStore";
 import { useViewerFaction } from "./useViewerFaction";
 import type {
   CombatOddsRequest,
+  CombatOddsResponse,
   CombatOddsScope,
   CombatOddsSideOptions,
 } from "./types";
@@ -101,6 +102,7 @@ export function OddsTab() {
   const [calculated, setCalculated] = useState<{
     key: string;
     draft: OddsDraft;
+    response: CombatOddsResponse;
   } | null>(null);
   const sentRequest = request && offeredOnly(request, sideOptions);
   const currentKey = sentRequest ? JSON.stringify(sentRequest) : null;
@@ -167,11 +169,15 @@ export function OddsTab() {
 
   const runCalculation = () => {
     if (!sentRequest || !currentKey) return;
-    setCalculated({ key: currentKey, draft });
-    calculate.mutate(sentRequest);
+    const key = currentKey;
+    const sentDraft = draft;
+    calculate.mutate(sentRequest, {
+      onSuccess: (response) =>
+        setCalculated({ key, draft: sentDraft, response }),
+    });
   };
 
-  const response = calculate.data ?? null;
+  const response = calculated?.response ?? null;
   const stale = !!response && calculated?.key !== currentKey;
 
   const switchLabel = (side: SideKey, token: string) =>

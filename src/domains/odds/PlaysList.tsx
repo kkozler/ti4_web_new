@@ -1,56 +1,34 @@
 import { useState } from "react";
 import { Switch, TextInput, Tooltip } from "@/ds";
 import { IconSearch } from "@tabler/icons-react";
-import type { CombatOddsSwitch } from "./types";
+import type { CombatOddsSwitch, CombatOddsSwitchKind } from "./types";
 import styles from "./SidePanel.module.css";
 
 /** Lists longer than this get a filter field. */
 const FILTER_FROM = 12;
 
-/**
- * The kinds a play's description names in its closing parentheses, in the
- * order the groups are shown. A play naming none is grouped under "Other".
- */
-const KINDS = [
-  { kind: "Action Card", heading: "Action cards" },
-  { kind: "Promissory Note", heading: "Promissory notes" },
-  { kind: "Leader", heading: "Leaders" },
-  { kind: "Technology", heading: "Technologies" },
-  { kind: "Faction Ability", heading: "Faction abilities" },
-  { kind: "Card", heading: "Other cards" },
+/** The order play groups are shown in, with their headings. */
+const GROUPS: { kind: CombatOddsSwitchKind; heading: string }[] = [
+  { kind: "ACTION_CARD", heading: "Action cards" },
+  { kind: "PROMISSORY_NOTE", heading: "Promissory notes" },
+  { kind: "LEADER", heading: "Leaders" },
+  { kind: "TECHNOLOGY", heading: "Technologies" },
+  { kind: "FACTION_ABILITY", heading: "Faction abilities" },
+  { kind: "TACTIC", heading: "Tactics" },
+  { kind: "OTHER", heading: "Other" },
 ];
 
-const KIND_SUFFIX = /\s*\(([^()]+)\)\s*$/;
-
-function splitKind(option: CombatOddsSwitch) {
-  const match = KIND_SUFFIX.exec(option.description);
-  const known = match && KINDS.some((k) => k.kind === match[1]);
-  return {
-    kind: known ? match[1] : null,
-    description: known
-      ? option.description.slice(0, match.index)
-      : option.description,
-  };
-}
-
-type Group = {
-  heading: string;
-  plays: { option: CombatOddsSwitch; description: string }[];
-};
+type Group = { heading: string; plays: CombatOddsSwitch[] };
 
 function groupPlays(options: CombatOddsSwitch[]): Group[] {
-  const byKind = new Map<string | null, Group["plays"]>();
-  for (const option of options) {
-    const { kind, description } = splitKind(option);
-    byKind.set(kind, [...(byKind.get(kind) ?? []), { option, description }]);
-  }
-  return [
-    ...KINDS.map(({ kind, heading }) => ({
-      heading,
-      plays: byKind.get(kind) ?? [],
-    })),
-    { heading: "Other", plays: byKind.get(null) ?? [] },
-  ].filter((group) => group.plays.length > 0);
+  return GROUPS.map(({ kind, heading }) => ({
+    heading,
+    plays: options.filter(
+      (option) =>
+        option.kind === kind ||
+        (kind === "OTHER" && !GROUPS.some((g) => g.kind === option.kind)),
+    ),
+  })).filter((group) => group.plays.length > 0);
 }
 
 /**
@@ -97,7 +75,7 @@ export function PlaysList({
         <fieldset key={group.heading} className={styles.playGroup}>
           <legend className={styles.playHeading}>{group.heading}</legend>
           <div className={styles.playGrid}>
-            {group.plays.map(({ option, description }) => (
+            {group.plays.map((option) => (
               <Switch
                 key={option.token}
                 size="xs"
@@ -112,7 +90,7 @@ export function PlaysList({
                   );
                 }}
                 label={
-                  <Tooltip label={description} multiline maw={280}>
+                  <Tooltip label={option.description} multiline maw={280}>
                     <span>{option.label}</span>
                   </Tooltip>
                 }

@@ -55,9 +55,19 @@ export type CombatOddsTech = {
   unitUpgrade: boolean;
 };
 
+export type CombatOddsSwitchKind =
+  | "ACTION_CARD"
+  | "PROMISSORY_NOTE"
+  | "LEADER"
+  | "TECHNOLOGY"
+  | "FACTION_ABILITY"
+  | "TACTIC"
+  | "OTHER";
+
 export type CombatOddsSwitch = {
   token: string;
   label: string;
+  kind: CombatOddsSwitchKind;
   description: string;
 };
 
