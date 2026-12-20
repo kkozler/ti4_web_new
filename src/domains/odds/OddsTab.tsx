@@ -1,18 +1,15 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import {
-  IconArrowsExchange,
-  IconPercentage,
-  IconRefresh,
-} from "@tabler/icons-react";
-import { Alert, Button, Loader, SegmentedControl, Select } from "@/ds";
+import { IconArrowsExchange, IconRefresh } from "@tabler/icons-react";
+import { Alert, Button, SegmentedControl, Select } from "@/ds";
 import { getTileById } from "@/entities/lookup/systems";
 import { filterPlayersWithAssignedFaction } from "@/entities/game/playerUtils";
 import type { Tile } from "@/entities/game/types";
 import { useGameData } from "@/state/useGameContext";
-import { RailLabel } from "@/domains/objectives/components/RailLabel";
 import { useFactionHelpers } from "@/domains/map/components/SystemDossier/useFactionHelpers";
 import { useCalculateCombatOdds, useCombatOddsOptions } from "./api";
+import { latestOf, ledgerOrder, referenceRun, viewRun } from "./bench";
+import { Dock, CALCULATE_HINT, type DockStatus } from "./Dock";
 import {
   SIDES,
   emptySide,
@@ -22,22 +19,24 @@ import {
   type SideKey,
 } from "./draft";
 import { SCOPE_LABELS, percent, planetName } from "./labels";
-import { defaultCampaignPlanet } from "./prefill";
 import { useOddsStore } from "./oddsStore";
+import { defaultCampaignPlanet } from "./prefill";
+import { RunDetail } from "./RunDetail";
+import { RunLedger, type LedgerActions } from "./RunLedger";
+import { useBench, useRunStore, type Run } from "./runStore";
+import { compareScenarios, sameBattle, scenarioOf } from "./scenario";
+import { SideEditor } from "./SideEditor";
+import { SystemPicker } from "./SystemPicker";
 import { useViewerFaction } from "./useViewerFaction";
 import type {
   CombatOddsRequest,
-  CombatOddsResponse,
   CombatOddsScope,
   CombatOddsSideOptions,
 } from "./types";
-import { OddsResult } from "./OddsResult";
-import { SidePanel } from "./SidePanel";
-import { SystemPicker } from "./SystemPicker";
 import styles from "./OddsTab.module.css";
 
-const systemName = (tile: Tile) =>
-  getTileById(tile.systemId)?.name || `System ${tile.systemId}`;
+const systemName = (tile: Tile | undefined) =>
+  tile ? getTileById(tile.systemId)?.name || `System ${tile.systemId}` : "";
 
 function scopesOf(tile: Tile | undefined): CombatOddsScope[] {
   return tile && Object.keys(tile.planets).length > 0
@@ -63,10 +62,12 @@ function offeredOnly(
 }
 
 /**
- * Combat odds for any combat the game allows, simulated by the bot. The
- * system dossier opens it on the board's forces; every side's faction,
- * units, technologies, PDS and played cards can then be changed, and the
- * odds are asked for only when Calculate is pressed.
+ * Combat odds as a what-if workbench. The setup sits in a sticky sentence
+ * with its Calculate button; every calculation lands in a ledger of runs,
+ * each labelled by how it differs from a reference run and how far that
+ * moved the odds, so a player can try a play, a technology or one more ship
+ * and see the difference side by side. Nothing is simulated until Calculate
+ * is pressed.
  */
 export function OddsTab() {
   const { mapid } = useParams<{ mapid: string }>();
@@ -76,6 +77,12 @@ export function OddsTab() {
   const viewer = useViewerFaction();
   const storedDraft = useOddsStore((state) => state.drafts[gameId]);
   const setDraft = useOddsStore((state) => state.setDraft);
+  const bench = useBench(gameId);
+  const store = useRunStore.getState;
+  const [viewpoint, setViewpoint] = useState<string | null>(null);
+  const formId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const compareRef = useRef<HTMLDivElement>(null);
 
   const players = filterPlayersWithAssignedFaction(gameData?.playerData ?? []);
   const fallbackAttacker = viewer ?? players[0]?.faction ?? "";
@@ -89,7 +96,6 @@ export function OddsTab() {
     defender: emptySide(fallbackDefender),
   };
   const update = (next: OddsDraft) => setDraft(gameId, next);
-  const formId = useId();
 
   const tiles = gameData?.tiles;
   const tile = draft.position ? tiles?.[draft.position] : undefined;
@@ -99,13 +105,125 @@ export function OddsTab() {
     ? [options.data.sides.attacker, options.data.sides.defender]
     : null;
   const calculate = useCalculateCombatOdds(gameId);
-  const [calculated, setCalculated] = useState<{
-    key: string;
-    draft: OddsDraft;
-    response: CombatOddsResponse;
-  } | null>(null);
   const sentRequest = request && offeredOnly(request, sideOptions);
   const currentKey = sentRequest ? JSON.stringify(sentRequest) : null;
+  const optionsSettling =
+    !!request && (options.isLoading || options.isPlaceholderData);
+
+  const scenario = scenarioOf(
+    draft,
+    sideOptions ?? [null, null],
+    tile,
+    systemName(tile),
+    helpers.playerFor,
+  );
+
+  /* ---------- Runs ---------- */
+
+  const { runs } = bench;
+  const byId = (id: number | null) =>
+    id === null ? null : (runs.find((run) => run.id === id) ?? null);
+  const matchRun =
+    currentKey !== null
+      ? ([...runs].reverse().find((run) => run.key === currentKey) ?? null)
+      : null;
+  const basisRun =
+    matchRun ??
+    (() => {
+      const chosen = byId(bench.basisId);
+      return chosen && sameBattle(chosen.scenario, scenario)
+        ? chosen
+        : latestOf(runs, scenario);
+    })();
+  const basisSameBattle = !!basisRun && sameBattle(basisRun.scenario, scenario);
+  const changes =
+    basisRun && basisSameBattle && !matchRun
+      ? compareScenarios(basisRun.scenario, scenario, helpers.displayName)
+          .changes
+      : [];
+  const selectedRun = byId(bench.selectedId) ?? runs.at(-1) ?? null;
+  const reference = referenceRun(runs, bench.referenceId, selectedRun);
+
+  const factionsNow = [draft.attacker.faction, draft.defender.faction];
+  const perspective =
+    viewpoint && factionsNow.includes(viewpoint)
+      ? viewpoint
+      : viewer && factionsNow.includes(viewer)
+        ? viewer
+        : draft.attacker.faction;
+  const view = (run: Run, faction = perspective) =>
+    viewRun(run, reference, currentKey, faction, helpers.displayName);
+  const views = ledgerOrder(runs).map((run) => view(run));
+  const fought = (run: Run, faction: string | null) =>
+    !!faction &&
+    (run.scenario.attacker.faction === faction ||
+      run.scenario.defender.faction === faction);
+  const detailFaction =
+    !selectedRun || fought(selectedRun, perspective)
+      ? perspective
+      : viewer && fought(selectedRun, viewer)
+        ? viewer
+        : selectedRun.scenario.attacker.faction;
+  const selectedView = selectedRun ? view(selectedRun, detailFaction) : null;
+  const referenceView = reference ? view(reference, detailFaction) : null;
+
+  const actions: LedgerActions = {
+    select: (id) => store().select(gameId, id),
+    togglePin: (id) => store().togglePin(gameId, id),
+    setReference: (id) =>
+      store().setReference(gameId, bench.referenceId === id ? null : id),
+    load: (id) => {
+      const run = byId(id);
+      if (!run) return;
+      update(run.draft);
+      store().setBasis(gameId, id);
+    },
+    remove: (id) => store().remove(gameId, id),
+  };
+
+  const canCalculate =
+    !!sentRequest && !optionsSettling && !calculate.isPending;
+  const runCalculation = () => {
+    if (!sentRequest || !currentKey || !canCalculate) return;
+    const key = currentKey;
+    const sent = { draft, scenario };
+    calculate.mutate(sentRequest, {
+      onSuccess: (response) =>
+        store().record(gameId, { key, ...sent, response }),
+    });
+  };
+
+  const calculateRef = useRef(runCalculation);
+  useEffect(() => {
+    calculateRef.current = runCalculation;
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+      if (!rootRef.current?.offsetParent) return;
+      event.preventDefault();
+      calculateRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  /** Scrolls the tab's own scroll area, never the page, so the dock stays put. */
+  const jumpToRuns = () => {
+    const target = compareRef.current;
+    const dock = rootRef.current?.querySelector("[data-dock]");
+    let scroller = target?.parentElement ?? null;
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight)
+      scroller = scroller.parentElement;
+    if (!target || !scroller) return;
+    const below = dock?.getBoundingClientRect().bottom ?? 0;
+    scroller.scrollBy({
+      top: target.getBoundingClientRect().top - below - 8,
+      behavior: "smooth",
+    });
+  };
+
+  /* ---------- Setup edits ---------- */
 
   const systems = Object.values(tiles ?? {})
     .map((t) => ({ position: t.position, name: systemName(t) }))
@@ -159,222 +277,238 @@ export function OddsTab() {
     });
   };
 
-  const swapSides = () =>
-    update({ ...draft, attacker: draft.defender, defender: draft.attacker });
-
   const factionChoices = players.map((p) => ({
     value: p.faction,
     label: helpers.displayName(p.faction),
   }));
 
-  const runCalculation = () => {
-    if (!sentRequest || !currentKey) return;
-    const key = currentKey;
-    const sentDraft = draft;
-    calculate.mutate(sentRequest, {
-      onSuccess: (response) =>
-        setCalculated({ key, draft: sentDraft, response }),
-    });
-  };
+  /* ---------- Status ---------- */
 
-  const response = calculated?.response ?? null;
-  const stale = !!response && calculated?.key !== currentKey;
+  const status: DockStatus = (() => {
+    if (!draft.position)
+      return { kind: "note", text: "Choose a system to fight in." };
+    if (!request) return { kind: "note", text: "Choose a planet to invade." };
+    if (calculate.isPending)
+      return { kind: "busy", text: "Simulating thousands of battles…" };
+    if (optionsSettling)
+      return { kind: "busy", text: "Loading what each side can bring…" };
+    if (matchRun) return { kind: "fresh", run: matchRun };
+    if (basisRun && basisSameBattle && changes.length > 0)
+      return { kind: "changed", run: basisRun, changes };
+    if (runs.length > 0 && !basisSameBattle)
+      return {
+        kind: "note",
+        text: "A new battle. Calculate to add it to the ledger.",
+      };
+    return {
+      kind: "note",
+      text: `Set up both sides, then calculate${CALCULATE_HINT}.`,
+    };
+  })();
 
-  const switchLabel = (side: SideKey, token: string) =>
-    sideOptions?.[SIDES.indexOf(side)].switches.find((s) => s.token === token)
-      ?.label ?? token;
-
-  const battleName = (battle: OddsDraft) => {
-    const battleTile = battle.position ? tiles?.[battle.position] : undefined;
-    const system = battleTile ? systemName(battleTile) : battle.position;
-    const planet = battle.planet ? planetName(battle.planet) : system;
-    if (battle.scope === "GROUND") return `Ground combat on ${planet}`;
-    if (battle.scope === "CAMPAIGN")
-      return `Space combat and invasion of ${planet}`;
-    return `Space combat in ${system}`;
-  };
-
-  const loadingOptions =
-    !!request && (options.isLoading || options.isPlaceholderData);
-  const statusNote = () => {
-    if (!draft.position) return "Choose a system to fight in.";
-    if (!request) return "Choose a planet to invade.";
-    if (calculate.isPending) return null;
-    if (stale) return "The setup changed. Calculate again to update the odds.";
-    if (!response && !calculate.error)
-      return "Set up both sides, then calculate. The bot simulates the battle thousands of times.";
-    return null;
-  };
-  const status = statusNote();
+  const headline = matchRun ?? (basisSameBattle ? basisRun : null);
+  const headlineStale = !!headline && headline !== matchRun;
   const announce =
-    response && calculated && !stale && !calculate.isPending
-      ? `${helpers.displayName(calculated.draft.attacker.faction)} wins ${percent(response.result.attackerWins)}, draw ${percent(response.result.draws)}, ${helpers.displayName(calculated.draft.defender.faction)} wins ${percent(response.result.defenderWins)}.`
+    matchRun && !calculate.isPending
+      ? `Run ${matchRun.id}: ${helpers.displayName(matchRun.scenario.attacker.faction)} wins ${percent(matchRun.response.result.attackerWins)}, draw ${percent(matchRun.response.result.draws)}, ${helpers.displayName(matchRun.scenario.defender.faction)} wins ${percent(matchRun.response.result.defenderWins)}.`
       : null;
 
   return (
-    <div className={styles.layout}>
-      <div className={styles.rail}>
-        <section className={styles.box} aria-labelledby={`${formId}-combat`}>
-          <RailLabel>
-            <span id={`${formId}-combat`}>Battle</span>
-          </RailLabel>
+    <div className={styles.bench} ref={rootRef}>
+      <section className={styles.setup} aria-label="Battle">
+        <div className={styles.field}>
+          <label className={styles.fieldLabel} htmlFor={`${formId}-system`}>
+            System
+          </label>
+          <SystemPicker
+            inputId={`${formId}-system`}
+            systems={systems}
+            value={draft.position}
+            onChange={chooseSystem}
+          />
+        </div>
+        {scopes.length > 1 && (
           <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor={`${formId}-system`}>
-              System
-            </label>
-            <SystemPicker
-              inputId={`${formId}-system`}
-              systems={systems}
-              value={draft.position}
-              onChange={chooseSystem}
+            <span className={styles.fieldLabel} id={`${formId}-scope`}>
+              Combat
+            </span>
+            <SegmentedControl
+              aria-label="Combat to simulate"
+              size="sm"
+              value={draft.scope}
+              onChange={(value) =>
+                update({ ...draft, scope: value as CombatOddsScope })
+              }
+              data={scopes.map((value) => ({
+                value,
+                label: SCOPE_LABELS[value],
+              }))}
             />
           </div>
-          {scopes.length > 1 && (
-            <div className={styles.field}>
-              <span className={styles.fieldLabel} id={`${formId}-scope`}>
-                Combat
-              </span>
-              <SegmentedControl
-                aria-label="Combat to simulate"
-                size="xs"
-                fullWidth
-                value={draft.scope}
-                onChange={(value) =>
-                  update({ ...draft, scope: value as CombatOddsScope })
-                }
-                data={scopes.map((value) => ({
-                  value,
-                  label: SCOPE_LABELS[value],
-                }))}
-              />
-            </div>
-          )}
-          {draft.scope !== "SPACE" && planets.length > 0 && (
-            <Select
-              label="Planet"
-              data={planets}
-              value={draft.planet}
-              placeholder="Choose a planet"
-              allowDeselect={false}
-              onChange={(planet) =>
-                planet &&
-                update(
-                  withBoardUnits(
-                    { ...draft, planet },
-                    tiles,
-                    helpers.playerFor,
-                  ),
-                )
-              }
-            />
-          )}
-          <div className={styles.actions}>
+        )}
+        {draft.scope !== "SPACE" && planets.length > 0 && (
+          <Select
+            className={styles.planet}
+            label="Planet"
+            data={planets}
+            value={draft.planet}
+            placeholder="Choose a planet"
+            allowDeselect={false}
+            onChange={(planet) =>
+              planet &&
+              update(
+                withBoardUnits({ ...draft, planet }, tiles, helpers.playerFor),
+              )
+            }
+          />
+        )}
+        <div className={styles.setupActions}>
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<IconArrowsExchange size={13} />}
+            onClick={() =>
+              update({
+                ...draft,
+                attacker: draft.defender,
+                defender: draft.attacker,
+              })
+            }
+          >
+            Swap sides
+          </Button>
+          {draft.position && (
             <Button
               size="xs"
-              variant="default"
-              leftSection={<IconArrowsExchange size={14} />}
-              onClick={swapSides}
+              variant="subtle"
+              leftSection={<IconRefresh size={13} />}
+              onClick={() =>
+                update(withBoardUnits(draft, tiles, helpers.playerFor))
+              }
             >
-              Swap sides
+              Units from board
             </Button>
-            {draft.position && (
-              <Button
-                size="xs"
-                variant="subtle"
-                leftSection={<IconRefresh size={14} />}
-                onClick={() =>
-                  update(withBoardUnits(draft, tiles, helpers.playerFor))
-                }
-              >
-                Reset units to board
-              </Button>
-            )}
-          </div>
-        </section>
+          )}
+        </div>
+      </section>
 
-        <section
-          className={`${styles.box} ${styles.odds}`}
-          aria-labelledby={`${formId}-odds`}
+      <Dock
+        scenario={draft.position ? scenario : null}
+        ready={!!request}
+        status={status}
+        headline={headline}
+        headlineStale={headlineStale}
+        calculating={calculate.isPending}
+        canCalculate={canCalculate}
+        runCount={runs.length}
+        helpers={helpers}
+        announce={announce}
+        onCalculate={runCalculation}
+        onJump={jumpToRuns}
+      />
+
+      <div className={styles.body}>
+        <div className={styles.editor}>
+          {options.error && (
+            <Alert color="red" title="Combat options unavailable">
+              {options.error.message}
+            </Alert>
+          )}
+          <div className={styles.sides}>
+            {SIDES.map((sideKey, index) => (
+              <SideEditor
+                key={sideKey}
+                sideKey={sideKey}
+                side={draft[sideKey]}
+                draft={draft}
+                tile={tile}
+                options={sideOptions?.[index] ?? null}
+                resolved={scenario[sideKey]}
+                basis={
+                  basisRun && basisSameBattle && !matchRun
+                    ? basisRun.scenario[sideKey]
+                    : null
+                }
+                isViewer={viewer === draft[sideKey].faction}
+                factions={factionChoices}
+                helpers={helpers}
+                onChange={(side) => update({ ...draft, [sideKey]: side })}
+                onFaction={(faction) => chooseFaction(sideKey, faction)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div
+          className={styles.compare}
+          ref={compareRef}
           aria-busy={calculate.isPending}
         >
-          <RailLabel
-            meta={
-              stale ? (
-                <span className={styles.outdated}>Out of date</span>
-              ) : response && calculated ? (
-                `${response.result.iterations.toLocaleString()} battles`
-              ) : undefined
-            }
-          >
-            <span id={`${formId}-odds`}>Odds</span>
-          </RailLabel>
-          <Button
-            fullWidth
-            leftSection={<IconPercentage size={16} />}
-            onClick={runCalculation}
-            loading={calculate.isPending}
-            disabled={
-              !sentRequest || options.isPlaceholderData || options.isLoading
-            }
-          >
-            {calculated ? "Calculate again" : "Calculate"}
-          </Button>
-          <div aria-live="polite" className={styles.status}>
-            {calculate.isPending && !response ? (
-              <span className={styles.loading}>
-                <Loader size="xs" /> Simulating battles…
-              </span>
-            ) : loadingOptions ? (
-              <span className={styles.loading}>
-                <Loader size="xs" /> Loading what each side can bring…
-              </span>
-            ) : (
-              status && <span className={styles.note}>{status}</span>
-            )}
-            {announce && <span className={styles.srOnly}>{announce}</span>}
-          </div>
           {calculate.error && (
             <Alert color="red" title="Combat odds unavailable">
               {calculate.error.message}
             </Alert>
           )}
-          {response && calculated && (
-            <OddsResult
-              response={response}
-              draft={calculated.draft}
-              helpers={helpers}
-              switchLabel={switchLabel}
-              caption={battleName(calculated.draft)}
-              stale={stale || calculate.isPending}
-            />
+          {selectedView ? (
+            <div className={styles.plate}>
+              <RunDetail
+                view={selectedView}
+                reference={referenceView}
+                faction={detailFaction}
+                otherBattle={
+                  !!selectedRun && !sameBattle(selectedRun.scenario, scenario)
+                }
+                stale={selectedRun === basisRun && basisSameBattle && !matchRun}
+                helpers={helpers}
+                actions={actions}
+              />
+            </div>
+          ) : (
+            <div className={styles.plate}>
+              <EmptyBench />
+            </div>
           )}
-        </section>
-      </div>
-
-      <div className={styles.main}>
-        {options.error && (
-          <Alert color="red" title="Combat options unavailable">
-            {options.error.message}
-          </Alert>
-        )}
-        <div className={styles.sides}>
-          {SIDES.map((sideKey, index) => (
-            <SidePanel
-              key={sideKey}
-              sideKey={sideKey}
-              side={draft[sideKey]}
-              draft={draft}
-              tile={tile}
-              options={sideOptions?.[index] ?? null}
-              isViewer={viewer === draft[sideKey].faction}
-              factions={factionChoices}
-              helpers={helpers}
-              onChange={(side) => update({ ...draft, [sideKey]: side })}
-              onFaction={(faction) => chooseFaction(sideKey, faction)}
-            />
-          ))}
+          {(runs.length > 0 || calculate.isPending) && (
+            <div className={styles.plate}>
+              <RunLedger
+                views={views}
+                selectedId={selectedRun?.id ?? null}
+                pending={calculate.isPending}
+                pendingChanges={changes}
+                faction={perspective}
+                factions={factionsNow}
+                helpers={helpers}
+                actions={actions}
+                onFaction={setViewpoint}
+                onClear={() => store().clearHistory(gameId)}
+              />
+            </div>
+          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function EmptyBench() {
+  return (
+    <div className={styles.empty}>
+      <span className={styles.emptyTitle}>No runs yet</span>
+      <ol className={styles.steps}>
+        <li>
+          Set up the battle and press <b>Calculate</b>
+          {CALCULATE_HINT}. The bot simulates it thousands of times.
+        </li>
+        <li>
+          Change one thing: a play, a technology, one more ship. The dock lists
+          what changed; calculate again.
+        </li>
+        <li>
+          Every run lands in a ledger labelled by what it changed and how far
+          that moved the odds. Pin the ones worth keeping; make one the
+          reference to measure the rest against.
+        </li>
+      </ol>
     </div>
   );
 }

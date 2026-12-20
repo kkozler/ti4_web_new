@@ -1,0 +1,62 @@
+.bar {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: visible;
+  border-radius: var(--ds-radius-xs);
+  background: var(--ds-socket);
+  outline: 1px solid var(--ds-h14);
+}
+
+.sm {
+  height: 6px;
+}
+
+.md {
+  height: 10px;
+}
+
+.lg {
+  height: 14px;
+}
+
+.bar > span:not(.tick) {
+  min-width: 0;
+  transition: width var(--ds-dur-slow) var(--ds-ease);
+}
+
+.bar > span:not(.tick) + span:not(.tick) {
+  border-left: 1px solid rgb(0 0 0 / 0.6);
+}
+
+.attacker {
+  border-radius: var(--ds-radius-xs) 0 0 var(--ds-radius-xs);
+  background: rgb(var(--a) / 0.8);
+}
+
+/* Hatched, so a draw never reads as a grey player's share. */
+.draw {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--ds-h35) 0 2px,
+    transparent 2px 4px
+  );
+}
+
+.defender {
+  border-radius: 0 var(--ds-radius-xs) var(--ds-radius-xs) 0;
+  background: rgb(var(--d) / 0.8);
+}
+
+/* Where the attacker's share ends with every play off. */
+.tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--base);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ds-ink-hi);
+  outline: 1px solid rgb(0 0 0 / 0.7);
+}

@@ -30,14 +30,14 @@
   padding: 0 2px 0 6px;
   border-radius: var(--ds-radius-sm);
   background: var(--ds-ground);
-  box-shadow: inset 0 0 0 1px var(--ds-h22);
+  border: 1px solid var(--ds-h22);
   font-size: var(--text-data, 12px);
   color: var(--ds-ink-hi);
   outline: none;
 }
 
 .chip[data-highlighted] {
-  box-shadow: inset 0 0 0 1px var(--ds-accent);
+  border-color: var(--ds-accent);
 }
 
 .chipRemove {

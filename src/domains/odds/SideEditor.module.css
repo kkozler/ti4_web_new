@@ -1,0 +1,372 @@
+/*
+ * A side of the scenario: the General tab's plate, keyed to the side's player
+ * colour along its top edge. Rows are dense and aligned so two sides read as
+ * one ledger; a dot marks what differs from the run being measured against.
+ */
+.side {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  background: var(--ds-deck);
+  background-image: var(--ds-tex-deck);
+  background-size: var(--ds-tex-deck-size);
+  background-position: var(--ds-tex-deck-pos);
+  background-repeat: var(--ds-tex-deck-repeat);
+  border: 1px solid var(--ds-h14);
+  border-top: 2px solid rgb(var(--pc) / 0.85);
+  border-radius: var(--ds-r-plate);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-label);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: color-mix(in oklab, rgb(var(--pc)) 70%, var(--ds-white));
+}
+
+.you {
+  padding: 1px 4px;
+  border: 1px solid var(--ds-h22);
+  border-radius: var(--ds-radius-xs);
+  color: var(--ds-ink);
+}
+
+.faction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.factionSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.section {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sectionHead::after {
+  content: "";
+  order: 1;
+  flex: 1;
+  height: 1px;
+  background: var(--ds-h14);
+}
+
+.sectionMeta {
+  order: 2;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+  white-space: nowrap;
+}
+
+.sectionTitle {
+  position: relative;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+.sectionTitle[data-changed]::after,
+.unit[data-changed]::before,
+.play[data-changed]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(var(--ds-sig-warn));
+}
+
+.sectionTitle[data-changed]::after {
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  margin-top: -3px;
+}
+
+.none {
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ds-accent-ink);
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ds-ink-hi);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Units ---------- */
+
+.units {
+  display: grid;
+  gap: 2px;
+}
+
+.unit {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  grid-template-areas: "icon name dmg count";
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  padding: 0 2px 0 6px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-field);
+}
+
+.unit:hover {
+  background: var(--ds-ground);
+}
+
+.unit[data-zero] .unitIcon,
+.unit[data-zero] .unitName {
+  opacity: 0.5;
+}
+
+.unit[data-changed]::before {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  margin-top: -3px;
+}
+
+.unitIcon {
+  grid-area: icon;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.9));
+}
+
+.unitName {
+  grid-area: name;
+  overflow: hidden;
+  font-size: var(--text-body);
+  color: var(--ds-ink-hi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unitMeta {
+  margin-left: 6px;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.damaged {
+  grid-area: dmg;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.damagedLabel {
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.unit > .count {
+  grid-area: count;
+}
+
+/* ---------- Count stepper ---------- */
+
+.count {
+  display: inline-grid;
+  grid-template-columns: 18px 26px 18px;
+  height: 22px;
+  border: 1px solid var(--ds-h22);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-socket);
+}
+
+.count:focus-within {
+  border-color: var(--ds-accent);
+  outline: 2px solid color-mix(in oklab, var(--ds-accent) 30%, transparent);
+}
+
+.countStep {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-data);
+  font-size: var(--text-data);
+  color: var(--ds-ink-lo);
+  cursor: pointer;
+}
+
+.countStep:hover:not(:disabled) {
+  color: var(--ds-ink-hi);
+  background: var(--ds-h10);
+}
+
+.countStep:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.countInput {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-data);
+  font-size: var(--text-data);
+  font-weight: var(--weight-data);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-hi);
+  text-align: center;
+  outline: none;
+}
+
+.countZero .countInput {
+  color: var(--ds-ink-lo);
+}
+
+/* ---------- Plays ---------- */
+
+.plays {
+  display: grid;
+  gap: 8px;
+}
+
+.playGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.playHeading {
+  flex-basis: 100%;
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.play {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px 0 5px;
+  overflow: hidden;
+  border: 1px solid var(--ds-h14);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-field);
+  font-family: var(--ds-font-text);
+  font-size: var(--text-data);
+  color: var(--ds-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease);
+}
+
+.play:hover {
+  background: var(--ds-ground);
+  color: var(--ds-ink-hi);
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.play[aria-checked="true"] {
+  background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-field));
+  border-color: color-mix(in oklab, var(--ds-accent) 60%, transparent);
+  color: var(--ds-ink-hi);
+}
+
+.play[data-changed]::after {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+
+.playBox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--ds-h35);
+  border-radius: 2px;
+  color: var(--ds-white);
+}
+
+.play[aria-checked="true"] .playBox {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent);
+}
+
+/* Touch: larger steppers, and a 16px field so focusing it does not zoom the page. */
+@media (pointer: coarse) {
+  .unit {
+    height: 34px;
+  }
+
+  .count {
+    grid-template-columns: 26px 30px 26px;
+    height: 28px;
+  }
+
+  .countInput {
+    font-size: 16px;
+  }
+
+  .play {
+    height: 28px;
+  }
+}

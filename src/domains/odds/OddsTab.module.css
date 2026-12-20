@@ -1,46 +1,84 @@
 /*
- * Rail + field, as on the General tab. The rail holds the battle and its odds;
- * the odds plate stays in view while the sides scroll, so a change and its
- * recalculation are never a scroll apart. The two sides fill the field.
+ * The workbench: the battle's setup row, then the sticky dock, then the sides
+ * beside the run comparison. The two sides sit side by side when their
+ * column is wide enough and stack when it is not, so the comparison keeps its
+ * column down to tablet width; phones stack it under the sides.
  */
-.layout {
-  --rail-w: 340px;
+.bench {
   display: grid;
-  grid-template-columns: var(--rail-w) minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
-  max-width: 1480px;
+  max-width: 1560px;
   margin: 0 auto;
   color: var(--ds-ink);
   font-size: var(--text-body);
 }
 
-.rail {
+.setup {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
   min-width: 0;
 }
 
-.main {
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field:first-child {
+  flex: 0 1 280px;
+}
+
+.fieldLabel {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--ds-ink-hi);
+}
+
+.planet {
+  flex: 0 1 180px;
+}
+
+.setupActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.editor {
   display: grid;
   gap: 12px;
-  align-content: start;
   min-width: 0;
 }
 
 .sides {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 12px;
   align-items: start;
 }
 
-/* The General tab's plate. */
-.box {
+.compare {
+  container: bench / inline-size;
   display: grid;
-  gap: 10px;
-  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The General tab's plate. */
+.plate {
   min-width: 0;
   padding: 10px;
   background: var(--ds-deck);
@@ -52,79 +90,46 @@
   border-radius: var(--ds-r-plate);
 }
 
-.odds {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-.field {
+.empty {
   display: grid;
-  gap: 4px;
-  min-width: 0;
+  gap: 8px;
 }
 
-/* The DS field label, for fields the DS does not wrap itself. */
-.fieldLabel {
+.emptyTitle {
+  font-family: var(--ds-label-font);
+  font-size: var(--text-label);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
   font-size: var(--text-body);
-  font-weight: 500;
+  line-height: var(--lh-body);
+  color: var(--ds-ink);
+}
+
+.steps b {
+  font-weight: var(--weight-title);
   color: var(--ds-ink-hi);
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.status:empty {
-  display: none;
-}
-
-.note {
-  font-size: var(--text-meta);
-  line-height: var(--lh-body);
-  color: var(--ds-ink-lo);
-}
-
-.loading {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-meta);
-  color: var(--ds-ink-lo);
-}
-
-.outdated {
-  color: rgb(var(--ds-sig-warn));
-}
-
-/* Narrower screens: the rail becomes a band above the sides, as on the
-   General tab, and the odds plate scrolls with it. */
-@media (max-width: 64em) {
-  .layout {
+/* Phones: the comparison follows the sides; the dock links down to it. */
+@media (max-width: 47.99em) {
+  .body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rail {
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(min(100%, var(--rail-w)), 1fr)
-    );
-    align-items: start;
+  .setupActions {
+    margin-left: 0;
   }
 
-  .odds {
-    position: static;
+  .field:first-child {
+    flex: 1 1 100%;
   }
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

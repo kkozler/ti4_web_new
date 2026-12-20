@@ -1,0 +1,335 @@
+/*
+ * The selected run. Shares read left to right in the bar's order: attacker,
+ * draw, defender, each in its player colour.
+ */
+.detail {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  transition: opacity var(--ds-dur-fast) var(--ds-ease);
+}
+
+.stale .shares,
+.stale .bars {
+  opacity: 0.55;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.runId {
+  font-family: var(--font-data);
+  font-size: var(--text-data);
+  color: var(--ds-ink-lo);
+}
+
+.caption {
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+  color: var(--ds-ink-hi);
+}
+
+.tag {
+  padding: 0 5px;
+  border-radius: var(--ds-radius-xs);
+  border: 1px solid var(--ds-h28);
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  line-height: 14px;
+  text-transform: uppercase;
+  color: var(--ds-ink);
+}
+
+.tag[data-tone="ok"] {
+  border-color: rgb(var(--ds-sig-ok) / 0.5);
+  color: rgb(var(--ds-sig-ok));
+}
+
+.tag[data-tone="warn"] {
+  border-color: rgb(var(--ds-sig-warn) / 0.5);
+  color: rgb(var(--ds-sig-warn));
+}
+
+.iterations {
+  margin-left: auto;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.shares {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+
+.share {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.attacker {
+  --pc: var(--a);
+}
+
+.defender {
+  --pc: var(--d);
+  justify-items: end;
+  text-align: right;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.defender .who {
+  flex-direction: row-reverse;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: var(--weight-title);
+  color: var(--ds-ink-hi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role {
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+.share .role {
+  color: color-mix(in oklab, rgb(var(--pc)) 70%, var(--ds-white));
+}
+
+.value {
+  font-family: var(--font-data);
+  font-size: 1.75rem;
+  font-weight: var(--weight-title);
+  line-height: var(--lh-flush);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-hi);
+  text-shadow: var(--ds-num-glow);
+}
+
+.sub {
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+  white-space: nowrap;
+}
+
+.draw {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding-bottom: 18px;
+}
+
+.drawValue {
+  font-family: var(--font-data);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-title);
+  line-height: var(--lh-flush);
+  color: var(--ds-ink);
+}
+
+.bars {
+  display: grid;
+  gap: 6px;
+}
+
+.baseline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.tickKey {
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--ds-ink-hi);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-field);
+  border: 1px solid var(--ds-h10);
+}
+
+.facts dt {
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: var(--text-data);
+  color: var(--ds-ink);
+}
+
+.facts b {
+  font-family: var(--font-data);
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+  color: var(--ds-ink-hi);
+}
+
+.facts b[data-trend="1"] {
+  color: rgb(var(--ds-sig-ok));
+}
+
+.facts b[data-trend="-1"] {
+  color: rgb(var(--ds-sig-danger));
+}
+
+.muted {
+  color: var(--ds-ink-lo);
+}
+
+.block {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.blockTitle {
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+.force {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-data);
+  line-height: var(--lh-body);
+  color: var(--ds-ink);
+}
+
+.force > :first-child {
+  flex: none;
+  margin-top: 2px;
+}
+
+.force b {
+  font-weight: var(--weight-title);
+  color: var(--ds-ink-hi);
+}
+
+.modelled {
+  border-top: 1px solid var(--ds-h10);
+  padding-top: 8px;
+}
+
+.modelled summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+  cursor: pointer;
+  list-style: none;
+}
+
+.modelled summary::-webkit-details-marker {
+  display: none;
+}
+
+.modelled summary::before {
+  content: "▸";
+  font-size: 9px;
+  transition: transform var(--ds-dur-fast) var(--ds-ease);
+}
+
+.modelled[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.modelled summary:hover {
+  color: var(--ds-ink-hi);
+}
+
+.modelled summary:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.modelledBody {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: var(--text-meta);
+  line-height: var(--lh-body);
+  color: var(--ds-ink);
+}
+
+.modelledBody p {
+  margin: 0;
+}
+
+.modelledBody b {
+  font-weight: var(--weight-title);
+  color: var(--ds-ink-hi);
+}
+
+.dropped b {
+  color: rgb(var(--ds-sig-warn));
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

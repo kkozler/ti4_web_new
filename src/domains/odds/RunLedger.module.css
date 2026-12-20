@@ -1,0 +1,466 @@
+/*
+ * The ledger of runs. One grid of columns for the header and every row, so
+ * bars, shares and deltas line up and a column reads as a comparison.
+ */
+.ledger {
+  --cols: 22px minmax(0, 1fr) minmax(88px, 132px) 46px 40px 40px 64px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.columns,
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: 6px;
+  align-items: center;
+}
+
+.columns {
+  padding: 0 4px 2px;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+  white-space: nowrap;
+}
+
+.columns > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.colWins {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.columns .colWins {
+  overflow: visible;
+}
+
+.viewpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: var(--ds-radius-xs);
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--ds-accent-ink);
+  cursor: pointer;
+}
+
+.viewpoint:hover {
+  background: var(--ds-h10);
+  color: var(--ds-ink-hi);
+}
+
+.viewpoint:focus-visible {
+  outline: 2px solid var(--ds-accent);
+}
+
+.rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  min-height: 34px;
+  padding: 4px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-field);
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: background var(--ds-dur-fast) var(--ds-ease);
+}
+
+.row:hover {
+  background: var(--ds-ground);
+}
+
+.selected {
+  background: var(--ds-ground);
+  outline-color: var(--ds-h22);
+}
+
+.selected::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 2px 0 0 2px;
+  background: var(--ds-accent);
+}
+
+.reference {
+  background-image: linear-gradient(90deg, var(--ds-h10), transparent 40%);
+}
+
+/* A hairline between pinned runs and the history below them. */
+.historyStart {
+  margin-top: 6px;
+}
+
+.historyStart::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--ds-h14);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The whole row selects; the icon buttons sit above this layer. */
+.select {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: -1px;
+}
+
+.row > :not(.label),
+.label > :not(.select) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.row .icon {
+  pointer-events: auto;
+}
+
+.runId {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 26px;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.matchDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--ds-sig-ok));
+}
+
+.labelText {
+  display: inline-flex;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-data);
+  color: var(--ds-ink-hi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.labelText b {
+  font-weight: var(--weight-title);
+}
+
+.muted {
+  color: var(--ds-ink-lo);
+}
+
+.odds {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.triple {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink);
+}
+
+.triple i {
+  font-style: normal;
+  color: var(--ds-ink-lo);
+}
+
+.wins {
+  font-family: var(--font-data);
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-hi);
+  text-align: right;
+  text-shadow: var(--ds-num-glow);
+}
+
+.colDelta,
+.colPlays {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.delta,
+.deltaNone {
+  font-family: var(--font-data);
+  font-size: var(--text-data);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink);
+}
+
+.deltaNone {
+  color: var(--ds-ink-lo);
+}
+
+.delta[data-trend="up"] {
+  color: rgb(var(--ds-sig-ok));
+}
+
+.delta[data-trend="down"] {
+  color: rgb(var(--ds-sig-danger));
+}
+
+.refTag {
+  padding: 0 4px;
+  border: 1px solid var(--ds-h28);
+  border-radius: var(--ds-radius-xs);
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: none;
+  color: var(--ds-ink-lo);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--ds-dur-fast) var(--ds-ease);
+}
+
+.row:hover .icon,
+.selected .icon,
+.row:focus-within .icon,
+.icon[data-on] {
+  opacity: 1;
+}
+
+.icon:hover {
+  background: var(--ds-h10);
+  color: var(--ds-ink-hi);
+}
+
+.icon[data-on] {
+  color: var(--ds-accent-ink);
+}
+
+.icon:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  opacity: 1;
+}
+
+.pendingRow {
+  background: transparent;
+  outline: 1px dashed var(--ds-h22);
+}
+
+.skeleton {
+  height: 6px;
+  border-radius: var(--ds-radius-xs);
+  background: linear-gradient(
+    90deg,
+    var(--ds-h10),
+    var(--ds-h22),
+    var(--ds-h10)
+  );
+  background-size: 200% 100%;
+  animation: sweep 1.2s linear infinite;
+}
+
+@keyframes sweep {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 4px 0;
+}
+
+.keys {
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.keys kbd {
+  display: inline-block;
+  min-width: 15px;
+  margin-right: 2px;
+  padding: 0 3px;
+  border: 1px solid var(--ds-h22);
+  border-radius: var(--ds-radius-xs);
+  font-family: var(--font-data);
+  font-size: var(--text-micro);
+  line-height: 14px;
+  text-align: center;
+  color: var(--ds-ink);
+}
+
+.clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-meta);
+  color: var(--ds-accent-ink);
+  cursor: pointer;
+}
+
+.clear:hover {
+  color: var(--ds-ink-hi);
+}
+
+/* Touch screens have no hover, so row actions stay visible. */
+@media (hover: none) {
+  .icon {
+    opacity: 1;
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+/* A narrow ledger stacks each row: what changed on top, the odds beneath. */
+@container bench (max-width: 560px) {
+  .columns {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .columns > :not(.colWins) {
+    display: none;
+  }
+
+  .columns .colWins::before {
+    content: "Odds for";
+    margin-right: 4px;
+  }
+
+  .row {
+    grid-template-columns: 22px minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "pin label label label actions"
+      ". odds wins delta plays";
+    gap: 4px 12px;
+  }
+
+  .row > .pin {
+    grid-area: pin;
+  }
+
+  .row > .label {
+    grid-area: label;
+  }
+
+  .row > .odds {
+    grid-area: odds;
+  }
+
+  .row > .wins {
+    grid-area: wins;
+    font-size: var(--text-data);
+  }
+
+  .row > .colDelta {
+    grid-area: delta;
+  }
+
+  .row > .colPlays {
+    grid-area: plays;
+  }
+
+  .row > .actions {
+    grid-area: actions;
+  }
+
+  .colDelta .delta::before,
+  .colDelta .deltaNone::before {
+    content: "ref ";
+    color: var(--ds-ink-lo);
+  }
+
+  .colPlays .delta::before,
+  .colPlays .deltaNone::before {
+    content: "plays ";
+    color: var(--ds-ink-lo);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
