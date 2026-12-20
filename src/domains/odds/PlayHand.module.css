@@ -1,0 +1,179 @@
+/*
+ * A hand of play cards. Face down, a card is the quiet card back with its
+ * name still legible; flipped into play it lifts off the mat and takes its
+ * kind's signal colour (--kc) along its edge and stamp.
+ */
+
+.hand {
+  display: grid;
+  gap: 10px;
+}
+
+.none {
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.group {
+  display: grid;
+  gap: 5px;
+}
+
+.groupName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+.groupName::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: rgb(var(--kc));
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+  gap: 6px;
+  padding-top: 3px;
+}
+
+.card {
+  position: relative;
+  display: block;
+  min-height: 78px;
+  padding: 0;
+  border: 1px solid var(--ds-h14);
+  border-top: 2px solid rgb(var(--kc) / 0.4);
+  border-radius: var(--ds-radius-lg);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgb(var(--ds-hair-rgb) / 0.03) 0 2px,
+      transparent 2px 7px
+    ),
+    var(--ds-field);
+  font: inherit;
+  text-align: left;
+  color: var(--ds-ink);
+  cursor: pointer;
+  perspective: 600px;
+  transition:
+    transform var(--ds-dur) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    box-shadow var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease);
+}
+
+.card:hover {
+  border-inline-color: var(--ds-h28);
+  border-bottom-color: var(--ds-h28);
+  transform: translateY(-1px);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.face {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 3px;
+  height: 100%;
+  padding: 7px 8px 6px;
+  transform-origin: 50% 50%;
+}
+
+.flip {
+  animation: flip var(--ds-dur-slow) var(--ds-ease);
+}
+
+@keyframes flip {
+  from {
+    transform: rotateY(80deg);
+    opacity: 0.4;
+  }
+}
+
+.label {
+  font-size: var(--text-body);
+  font-weight: var(--weight-title);
+  line-height: 1.2;
+  color: var(--ds-ink);
+}
+
+.effect {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--text-meta);
+  line-height: 1.3;
+  color: var(--ds-ink-lo);
+}
+
+.stamp {
+  justify-self: end;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+  opacity: 0;
+  transition: opacity var(--ds-dur-fast) var(--ds-ease);
+}
+
+.card:hover .stamp,
+.card:focus-visible .stamp {
+  opacity: 1;
+}
+
+.inPlay {
+  border-color: rgb(var(--kc) / 0.7);
+  border-top: 3px solid rgb(var(--kc));
+  background:
+    linear-gradient(180deg, rgb(var(--kc) / 0.16), rgb(var(--kc) / 0.04) 70%),
+    var(--ds-ground);
+  box-shadow:
+    0 6px 14px rgb(0 0 0 / 0.45),
+    0 0 0 1px rgb(var(--kc) / 0.25);
+  transform: translateY(-3px);
+}
+
+.inPlay:hover {
+  border-color: rgb(var(--kc));
+  transform: translateY(-4px);
+}
+
+.inPlay .label {
+  color: var(--ds-ink-hi);
+}
+
+.inPlay .effect {
+  color: var(--ds-ink);
+}
+
+.inPlay .stamp {
+  opacity: 1;
+  color: color-mix(in oklab, rgb(var(--kc)) 70%, var(--ds-white));
+}
+
+.inPlay .stamp::before {
+  content: "✓ ";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip {
+    animation: none;
+  }
+}

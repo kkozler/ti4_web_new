@@ -1,48 +1,70 @@
 /*
- * Rail + field, as on the General tab. The rail holds the battle and its odds;
- * the odds plate stays in view while the sides scroll, so a change and its
- * recalculation are never a scroll apart. The two sides fill the field.
+ * The table. The attacker's mat and the defender's face each other across a
+ * dashed battle line down the middle; the battlefield and the odds sit on
+ * that line, and stay in view while the mats scroll. --a and --d are the
+ * sides' player colours.
+ *
+ * Stacked on a narrow screen, the battlefield leads, the mats follow one
+ * after the other, and the odds dock to the bottom of the screen so the
+ * Calculate button and the meter are always a thumb away.
  */
-.layout {
-  --rail-w: 340px;
+.table {
+  --centre-w: clamp(264px, 25vw, 340px);
+  position: relative;
   display: grid;
-  grid-template-columns: var(--rail-w) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) var(--centre-w) minmax(0, 1fr);
+  grid-template-areas: "attacker centre defender";
+  gap: 14px;
+  align-items: start;
   min-width: 0;
-  max-width: 1480px;
+  max-width: 1600px;
   margin: 0 auto;
   color: var(--ds-ink);
   font-size: var(--text-body);
 }
 
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.table::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--ds-h22) 0 6px,
+    transparent 6px 12px
+  );
+  pointer-events: none;
+}
+
+.attacker {
+  grid-area: attacker;
   min-width: 0;
 }
 
-.main {
-  display: grid;
-  gap: 12px;
-  align-content: start;
+.defender {
+  grid-area: defender;
   min-width: 0;
 }
 
-.sides {
+.centre {
+  grid-area: centre;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
-  gap: 12px;
-  align-items: start;
+  gap: 10px;
+  min-width: 0;
 }
 
 /* The General tab's plate. */
-.box {
+.field,
+.score {
   display: grid;
-  gap: 10px;
-  align-content: start;
+  gap: 8px;
   min-width: 0;
-  padding: 10px;
+  padding: 10px 12px;
   background: var(--ds-deck);
   background-image: var(--ds-tex-deck);
   background-size: var(--ds-tex-deck-size);
@@ -52,29 +74,64 @@
   border-radius: var(--ds-r-plate);
 }
 
-.odds {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+/* The odds plate glows faintly in each side's colour from its own end. */
+.score {
+  position: relative;
+  gap: 10px;
+  padding: 14px 12px 12px;
+  background:
+    radial-gradient(60% 90% at 0% 40%, rgb(var(--a) / 0.1), transparent 70%),
+    radial-gradient(60% 90% at 100% 40%, rgb(var(--d) / 0.1), transparent 70%),
+    var(--ds-deck);
+  border-color: var(--ds-h22);
 }
 
-.field {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* The DS field label, for fields the DS does not wrap itself. */
-.fieldLabel {
-  font-size: var(--text-body);
-  font-weight: 500;
-  color: var(--ds-ink-hi);
+.outdated {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  padding: 1px 7px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid rgb(var(--ds-sig-warn) / 0.6);
+  background: var(--ds-deck);
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: rgb(var(--ds-sig-warn));
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
+}
+
+.swap {
+  flex: none;
+  padding-inline: 8px;
+}
+
+.calculate[data-attention] {
+  animation: beckon 1.6s var(--ds-ease-standard) 2;
+}
+
+@keyframes beckon {
+  50% {
+    box-shadow: 0 0 0 4px rgb(var(--ds-accent-rgb) / 0.35);
+  }
+}
+
+.readout {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.readout:empty {
+  display: none;
 }
 
 .status:empty {
@@ -82,41 +139,89 @@
 }
 
 .note {
+  display: block;
   font-size: var(--text-meta);
   line-height: var(--lh-body);
   color: var(--ds-ink-lo);
+  text-align: center;
 }
 
 .loading {
-  display: inline-flex;
+  display: flex;
+  justify-content: center;
   align-items: center;
   gap: 8px;
   font-size: var(--text-meta);
   color: var(--ds-ink-lo);
 }
 
-.outdated {
-  color: rgb(var(--ds-sig-warn));
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--ds-accent-ink);
+  cursor: pointer;
 }
 
-/* Narrower screens: the rail becomes a band above the sides, as on the
-   General tab, and the odds plate scrolls with it. */
-@media (max-width: 64em) {
-  .layout {
+.link:hover {
+  color: var(--ds-ink-hi);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 56em) {
+  .table {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "field"
+      "attacker"
+      "defender"
+      "score"
+      "readout";
+    gap: 10px;
   }
 
-  .rail {
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(min(100%, var(--rail-w)), 1fr)
-    );
-    align-items: start;
+  .table::before {
+    display: none;
   }
 
-  .odds {
-    position: static;
+  .centre {
+    display: contents;
+  }
+
+  .field {
+    grid-area: field;
+  }
+
+  .score {
+    grid-area: score;
+    position: sticky;
+    bottom: var(--dock-lift, 0px);
+    z-index: 2;
+    gap: 8px;
+    padding: 12px 10px 10px;
+    border-top-color: var(--ds-h35);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.55);
+  }
+
+  .readout {
+    grid-area: readout;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calculate[data-attention] {
+    animation: none;
+    box-shadow: 0 0 0 2px rgb(var(--ds-accent-rgb) / 0.35);
   }
 }
 

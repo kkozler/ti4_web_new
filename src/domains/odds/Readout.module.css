@@ -1,0 +1,175 @@
+/*
+ * The ledger under the tug of war. Rows read across the battle line: the
+ * attacker's figure on the left, the label on the line, the defender's on
+ * the right.
+ */
+.readout {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--ds-deck);
+  border: 1px solid var(--ds-h14);
+  border-radius: var(--ds-r-plate);
+  transition: opacity var(--ds-dur) var(--ds-ease);
+}
+
+.stale {
+  opacity: 0.5;
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--ds-ink);
+}
+
+.iterations {
+  flex: none;
+  font-family: var(--font-data);
+  color: var(--ds-ink-lo);
+}
+
+.ledger {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+
+.row dt {
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+  text-align: center;
+}
+
+.row dd {
+  margin: 0;
+  font-family: var(--font-data);
+  font-size: var(--text-title);
+  font-weight: var(--weight-data);
+  color: var(--ds-ink-hi);
+}
+
+.att {
+  text-align: left;
+  border-left: 2px solid rgb(var(--a) / 0.8);
+  padding-left: 7px;
+}
+
+.def {
+  text-align: right;
+  border-right: 2px solid rgb(var(--d) / 0.8);
+  padding-right: 7px;
+}
+
+.def:empty {
+  border: 0;
+}
+
+.played {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.playedSide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-content: start;
+}
+
+.defender {
+  justify-content: flex-end;
+}
+
+.playedSide li {
+  padding: 1px 6px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid rgb(var(--kc) / 0.45);
+  background: rgb(var(--kc) / 0.12);
+  font-size: var(--text-label);
+  color: var(--ds-ink-hi);
+}
+
+.modelled {
+  border-top: 1px solid var(--ds-h10);
+  padding-top: 8px;
+}
+
+.modelled summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+  cursor: pointer;
+  list-style: none;
+}
+
+.modelled summary::-webkit-details-marker {
+  display: none;
+}
+
+.modelled summary::before {
+  content: "▸";
+  font-size: 9px;
+  transition: transform var(--ds-dur-fast) var(--ds-ease);
+}
+
+.modelled[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.modelled summary:hover {
+  color: var(--ds-ink-hi);
+}
+
+.modelled summary:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.droppedCount {
+  margin-left: auto;
+  color: rgb(var(--ds-sig-warn));
+}
+
+.modelledBody {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: var(--text-meta);
+  line-height: var(--lh-body);
+  color: var(--ds-ink);
+}
+
+.modelledBody p {
+  margin: 0;
+}
+
+.modelledBody b {
+  color: var(--ds-ink-hi);
+  font-weight: var(--weight-title);
+}
+
+.dropped b {
+  color: rgb(var(--ds-sig-warn));
+}

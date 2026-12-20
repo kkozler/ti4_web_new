@@ -1,0 +1,301 @@
+/*
+ * Unit plastic. Each unit type is a tile on the side's mat, its piece drawn
+ * in the player's colour. Tiles in the fight stand lit on a colour footing;
+ * reserve tiles sit greyed on a dashed outline, waiting to be tapped in.
+ * The mat sets --tray-dir so the defender's tray mirrors the attacker's
+ * across the battle line.
+ */
+
+.tray {
+  display: flex;
+  flex-direction: var(--tray-dir, row);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Sets the side's structures apart from its fleet. */
+.apart {
+  align-self: stretch;
+  width: 1px;
+  min-height: 80px;
+  margin: 6px 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--ds-h35) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.split {
+  display: grid;
+  gap: 8px;
+}
+
+.zone {
+  display: grid;
+  gap: 4px;
+}
+
+.zoneName {
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+  text-align: var(--tray-align, start);
+}
+
+.tile {
+  position: relative;
+  width: 76px;
+  flex: none;
+}
+
+.add {
+  display: grid;
+  grid-template-rows: 44px 12px auto;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  min-height: 92px;
+  padding: 6px 4px 6px;
+  border: 1px solid var(--ds-h22);
+  border-bottom: 2px solid rgb(var(--pc) / 0.8);
+  border-radius: var(--ds-radius-lg);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgb(var(--pc) / 0.16), transparent 70%),
+    var(--ds-ground);
+  box-shadow: var(--ds-bevel);
+  color: var(--ds-ink-hi);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    transform var(--ds-dur-fast) var(--ds-ease);
+}
+
+.add:hover {
+  border-inline-color: var(--ds-h35);
+  border-top-color: var(--ds-h35);
+}
+
+.add:active {
+  transform: scale(0.96);
+}
+
+.add:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.add:disabled {
+  cursor: default;
+}
+
+.plastic {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.85));
+  transition:
+    transform var(--ds-dur) var(--ds-ease),
+    opacity var(--ds-dur) var(--ds-ease);
+}
+
+.add:hover .plastic {
+  transform: translateY(-2px);
+}
+
+.count {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-family: var(--font-data);
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+  color: var(--ds-ink-hi);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+  animation: bump var(--ds-dur) var(--ds-ease);
+}
+
+@keyframes bump {
+  from {
+    transform: scale(1.45);
+  }
+}
+
+.name {
+  grid-row: 3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--text-label);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ds-ink);
+}
+
+.note {
+  grid-row: 4;
+  margin-top: 2px;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-micro);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+  color: var(--ds-ink-lo);
+}
+
+/* Reserve: the piece is still in the box. */
+.reserve .add {
+  border: 1px dashed var(--ds-h22);
+  background: var(--ds-field);
+  box-shadow: none;
+}
+
+/* Luminosity over the neutral field greys the piece without a filter. */
+.reserve .plastic {
+  mix-blend-mode: luminosity;
+  opacity: 0.4;
+}
+
+.reserve .add:hover .plastic {
+  mix-blend-mode: normal;
+  opacity: 0.85;
+}
+
+.reserve .count {
+  color: var(--ds-ink-lo);
+  font-weight: var(--weight-regular);
+  animation: none;
+}
+
+.reserve .name {
+  color: var(--ds-ink-lo);
+}
+
+.remove {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--ds-h22);
+  border-radius: 50%;
+  background: var(--ds-socket);
+  font-family: var(--font-data);
+  font-size: var(--text-title);
+  line-height: 1;
+  color: var(--ds-ink);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--ds-dur-fast) var(--ds-ease);
+}
+
+.tile:hover .remove,
+.tile:focus-within .remove {
+  opacity: 1;
+}
+
+.remove:hover {
+  color: var(--ds-ink-hi);
+  border-color: var(--ds-h35);
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}
+
+/* Damage: one pip per sustaining unit, filled when that unit is damaged. */
+.pips {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.pip {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid rgb(var(--pc) / 0.9);
+  border-radius: 50%;
+  background: var(--ds-socket);
+  cursor: pointer;
+  transition: background var(--ds-dur-fast) var(--ds-ease);
+}
+
+.pip[data-damaged] {
+  border-color: rgb(var(--ds-sig-warn));
+  background: rgb(var(--ds-sig-warn));
+  box-shadow: 0 0 4px rgb(var(--ds-sig-warn) / 0.6);
+}
+
+.pip:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.damageStepper {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-data);
+  font-size: var(--text-label);
+  color: rgb(var(--ds-sig-warn));
+}
+
+.damageStepper button {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ds-socket);
+  font: inherit;
+  line-height: 1;
+  color: var(--ds-ink);
+  cursor: pointer;
+}
+
+.damageStepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count {
+    animation: none;
+  }
+}

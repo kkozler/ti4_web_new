@@ -1,0 +1,133 @@
+/*
+ * A side's mat: the General tab's plate, lit in the player's colour (--pc)
+ * along the edge that faces the battle line. The defender's mat mirrors the
+ * attacker's header and tray so the two fleets face each other.
+ */
+.mat {
+  --face: to left;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px 14px 14px;
+  background:
+    linear-gradient(var(--face), rgb(var(--pc) / 0.07), transparent 45%),
+    var(--ds-deck);
+  border: 1px solid var(--ds-h14);
+  border-right: 3px solid rgb(var(--pc) / 0.85);
+  border-radius: var(--ds-r-plate);
+}
+
+.mat[data-side="defender"] {
+  --face: to right;
+  --tray-dir: row-reverse;
+  --tray-align: end;
+  border-right: 1px solid var(--ds-h14);
+  border-left: 3px solid rgb(var(--pc) / 0.85);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mat[data-side="defender"] .head {
+  flex-direction: row-reverse;
+}
+
+.emblem {
+  flex: none;
+  filter: drop-shadow(0 0 10px rgb(var(--pc) / 0.35));
+}
+
+.who {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ds-label-font);
+  font-size: var(--text-label);
+  font-weight: var(--weight-rail);
+  letter-spacing: var(--ds-label-track);
+  text-transform: uppercase;
+}
+
+.mat[data-side="defender"] .role {
+  flex-direction: row-reverse;
+}
+
+.roleName {
+  color: color-mix(in oklab, rgb(var(--pc)) 65%, var(--ds-white));
+}
+
+.you {
+  padding: 1px 5px;
+  border: 1px solid var(--ds-h22);
+  border-radius: var(--ds-radius-xs);
+  color: var(--ds-ink);
+}
+
+.factionSelect {
+  max-width: 260px;
+}
+
+.mat[data-side="defender"] .factionSelect {
+  justify-self: end;
+  width: 100%;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.none {
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--ds-accent-ink);
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ds-ink-hi);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+/* Stacked: the fleets face each other down the page, lit along the top. */
+@media (max-width: 56em) {
+  .mat,
+  .mat[data-side="defender"] {
+    --face: to bottom;
+    --tray-dir: row;
+    --tray-align: start;
+    border: 1px solid var(--ds-h14);
+    border-top: 3px solid rgb(var(--pc) / 0.85);
+  }
+
+  .mat[data-side="defender"] .head,
+  .mat[data-side="defender"] .role {
+    flex-direction: row;
+  }
+}

@@ -1,0 +1,288 @@
+/*
+ * The tug of war. --a and --d are the two sides' player colours; --knot is
+ * the point the fight lands on, measured from the attacker's end. The dashed
+ * line at 50% is the battle line the knot is pulled across.
+ */
+.tug {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.end {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.defender {
+  justify-items: end;
+  text-align: right;
+}
+
+.share {
+  font-family: var(--font-data);
+  font-size: 2.25rem;
+  font-weight: var(--weight-title);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: var(--ds-num-glow);
+  transition:
+    color var(--ds-dur) var(--ds-ease),
+    opacity var(--ds-dur) var(--ds-ease);
+}
+
+.attacker .share {
+  color: color-mix(in oklab, rgb(var(--a)) 35%, var(--ds-ink-hi));
+}
+
+.defender .share {
+  color: color-mix(in oklab, rgb(var(--d)) 35%, var(--ds-ink-hi));
+}
+
+.who {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-meta);
+  color: var(--ds-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delta {
+  font-family: var(--font-data);
+  font-size: var(--text-label);
+  color: var(--ds-ink-lo);
+}
+
+.delta[data-trend="up"] {
+  color: rgb(var(--ds-sig-ok));
+}
+
+.delta[data-trend="down"] {
+  color: rgb(var(--ds-sig-danger));
+}
+
+.meter {
+  position: relative;
+  height: 30px;
+}
+
+.track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--ds-trough);
+  box-shadow:
+    inset 0 1px 3px rgb(0 0 0 / 0.6),
+    0 0 0 1px var(--ds-h14);
+  transform: translateY(-50%);
+  transition: filter var(--ds-dur) var(--ds-ease);
+}
+
+.pullA,
+.pullDraw,
+.pullD {
+  height: 100%;
+  transition: width var(--ds-dur-slow) var(--ds-ease);
+}
+
+.pullA {
+  background: linear-gradient(90deg, rgb(var(--a) / 0.95), rgb(var(--a) / 0.7));
+}
+
+.pullDraw {
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(var(--ds-hair-rgb) / 0.35) 0 2px,
+    rgb(var(--ds-hair-rgb) / 0.1) 2px 5px
+  );
+}
+
+.pullD {
+  background: linear-gradient(90deg, rgb(var(--d) / 0.7), rgb(var(--d) / 0.95));
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--ds-ink) 0 3px,
+    transparent 3px 6px
+  );
+  opacity: 0.7;
+}
+
+.knot,
+.ghost {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: left var(--ds-dur-slow) var(--ds-ease);
+}
+
+.knot {
+  left: var(--knot);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ds-deck);
+  border-radius: 2px;
+  background: var(--ds-ink-hi);
+  box-shadow:
+    0 0 0 1px var(--ds-h35),
+    0 2px 6px rgb(0 0 0 / 0.6);
+}
+
+.ghost {
+  border: 1.5px solid var(--ds-ink-hi);
+  border-radius: 2px;
+  background: var(--ds-deck);
+  opacity: 0.75;
+}
+
+/* A bracket under the rope from where the fight lands without plays to where it lands with them. */
+.drift {
+  position: absolute;
+  top: calc(50% + 9px);
+  height: 5px;
+  border: 1px solid var(--ds-ink-lo);
+  border-top: 0;
+  transition:
+    left var(--ds-dur-slow) var(--ds-ease),
+    width var(--ds-dur-slow) var(--ds-ease);
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+.under b {
+  font-family: var(--font-data);
+  font-weight: var(--weight-data);
+  color: var(--ds-ink-hi);
+}
+
+.baseline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-data);
+}
+
+.baseline i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ds-ink-hi);
+  border-radius: 1px;
+  transform: rotate(45deg);
+  opacity: 0.75;
+}
+
+/* ---------- States ---------- */
+
+.tug[data-state="empty"] .pullA,
+.tug[data-state="empty"] .pullD {
+  opacity: 0.22;
+}
+
+.tug[data-state="empty"] .knot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ds-ground);
+  font-family: var(--font-data);
+  font-size: var(--text-data);
+  font-weight: var(--weight-title);
+  color: var(--ds-ink);
+}
+
+.tug[data-state="empty"] .share {
+  color: var(--ds-ink-lo);
+}
+
+.tug[data-state="stale"] .track {
+  filter: saturate(0.2) brightness(0.75);
+}
+
+.tug[data-state="stale"] .share,
+.tug[data-state="pending"] .share {
+  opacity: 0.5;
+}
+
+.tug[data-state="stale"] .knot {
+  background: var(--ds-ink-lo);
+}
+
+.tug[data-state="pending"] .track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.28) 50%,
+    transparent 100%
+  );
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: sweep 0.9s linear infinite;
+}
+
+@keyframes sweep {
+  from {
+    background-position: -60% 0;
+  }
+  to {
+    background-position: 160% 0;
+  }
+}
+
+/* Docked at the bottom of a phone screen: the same meter, tighter. */
+@media (max-width: 56em) {
+  .tug {
+    gap: 4px;
+  }
+
+  .share {
+    font-size: 1.625rem;
+  }
+
+  .ends {
+    align-items: center;
+  }
+
+  .tug[data-state="empty"] .under {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tug[data-state="pending"] .track::after {
+    animation: none;
+    background: rgb(255 255 255 / 0.1);
+  }
+}
