@@ -1,14 +1,8 @@
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.label {
-  font-size: var(--text-body, 13px);
-  font-weight: 500;
-  color: var(--ds-ink-hi);
-}
+/*
+ * Searchable pickers. The fields, popup and items copy the DS Select so a
+ * picker that filters as you type reads as the same control as one that
+ * does not.
+ */
 
 .control {
   display: flex;
@@ -140,4 +134,63 @@
 
 .item > :last-child {
   grid-column: 2;
+}
+
+.itemMeta {
+  margin-left: 6px;
+  font-family: var(--font-data);
+  font-size: var(--text-meta);
+  color: var(--ds-ink-lo);
+}
+
+/* ---------- Single choice ---------- */
+
+.single {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.singleInput {
+  width: 100%;
+  height: var(--ds-control-h);
+  padding: 0 28px 0 10px;
+  font-family: var(--ds-font-text);
+  font-size: var(--text-body, 13px);
+  color: var(--ds-ink-hi);
+  background: var(--ds-socket);
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 35%, var(--ds-h22));
+  border-radius: var(--ds-radius-md);
+  outline: none;
+  text-overflow: ellipsis;
+  transition: border-color var(--ds-dur) var(--ds-ease);
+}
+
+.singleInput::placeholder {
+  color: var(--ds-ink-lo);
+}
+
+.singleInput:focus {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ds-accent) 30%, transparent);
+}
+
+.singleTrigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ds-ink-lo);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.singleTrigger:hover {
+  color: var(--ds-ink-hi);
 }

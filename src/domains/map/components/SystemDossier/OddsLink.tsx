@@ -118,7 +118,7 @@ export function SystemOddsLink({
     players.find((p) => seated(p.faction))?.faction;
   if (!attacker || !defender) return null;
 
-  const title = `Set up a combat in ${tile.position} in the Odds tab`;
+  const title = `Set up ${helpers.displayName(attacker)} attacking ${helpers.displayName(defender)} in ${tile.position} in the Odds tab`;
   return (
     <button
       type="button"
@@ -137,6 +137,9 @@ export function SystemOddsLink({
     >
       <IconPercentage size={13} aria-hidden />
       Odds
+      <FactionIcon faction={attacker} w={14} h={14} />
+      <span className={styles.versus}>vs</span>
+      <FactionIcon faction={defender} w={14} h={14} />
     </button>
   );
 }

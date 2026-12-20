@@ -1,215 +1,123 @@
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 1040px;
+/*
+ * Rail + field, as on the General tab. The rail holds the battle and its odds;
+ * the odds plate stays in view while the sides scroll, so a change and its
+ * recalculation are never a scroll apart. The two sides fill the field.
+ */
+.layout {
+  --rail-w: 340px;
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  max-width: 1480px;
   margin: 0 auto;
   color: var(--ds-ink);
   font-size: var(--text-body);
 }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.label {
-  font-family: var(--font-display);
-  font-size: var(--text-label);
-  font-weight: var(--weight-rail);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--ds-ink-lo);
-}
-
-/* ---------- Result ---------- */
-
-.result {
+.rail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  transition: opacity var(--ds-dur-fast) var(--ds-ease);
+  gap: 12px;
+  min-width: 0;
 }
 
-.stale {
-  opacity: 0.5;
+.main {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+/* The General tab's plate. */
+.box {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 10px;
+  background: var(--ds-deck);
+  background-image: var(--ds-tex-deck);
+  background-size: var(--ds-tex-deck-size);
+  background-position: var(--ds-tex-deck-pos);
+  background-repeat: var(--ds-tex-deck-repeat);
+  border: 1px solid var(--ds-h14);
+  border-radius: var(--ds-r-plate);
+}
+
+.odds {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The DS field label, for fields the DS does not wrap itself. */
+.fieldLabel {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--ds-ink-hi);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status:empty {
+  display: none;
+}
+
+.note {
+  font-size: var(--text-meta);
+  line-height: var(--lh-body);
+  color: var(--ds-ink-lo);
 }
 
 .loading {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ds-ink-lo);
-}
-
-/* Attacker, draw and defender shares side by side. */
-.bar {
-  display: flex;
-  height: 22px;
-  border-radius: var(--ds-radius-xs);
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5);
-  background: var(--ds-h10);
-}
-
-.bar span {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-data);
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--ds-white);
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.9);
-  white-space: nowrap;
-}
-
-.barAttacker {
-  background: rgb(var(--a) / 0.6);
-}
-
-.barDraw {
-  background: var(--ds-h22);
-}
-
-.barDefender {
-  background: rgb(var(--d) / 0.6);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  font-family: var(--font-data);
-  font-size: var(--text-meta);
-}
-
-.legend div {
-  display: flex;
-  gap: 6px;
-}
-
-.legend dt {
-  color: var(--ds-ink-lo);
-}
-
-.legend dd {
-  margin: 0;
-  color: var(--ds-ink-hi);
-}
-
-.delta {
-  font-family: var(--font-data);
-  font-size: var(--text-data);
-  color: var(--ds-ink-hi);
-}
-
-/* ---------- Sides ---------- */
-
-.sides {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
-}
-
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--ds-h14);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-ground-2);
-}
-
-.sideHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.sideHead b {
-  color: var(--ds-ink-hi);
-  font-weight: var(--weight-title);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sideHead .label {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.sideHead > :nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-
-.calculate {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.unit {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.none {
   font-size: var(--text-meta);
   color: var(--ds-ink-lo);
 }
 
-.reset {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--text-meta);
-  color: var(--ds-accent);
-  cursor: pointer;
+.outdated {
+  color: rgb(var(--ds-sig-warn));
 }
 
-.reset:focus-visible {
-  outline: 2px solid var(--ds-accent);
-  outline-offset: 2px;
-}
+/* Narrower screens: the rail becomes a band above the sides, as on the
+   General tab, and the odds plate scrolls with it. */
+@media (max-width: 64em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-/* ---------- Switches ---------- */
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, var(--rail-w)), 1fr)
+    );
+    align-items: start;
+  }
 
-.switchGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.note {
-  font-size: var(--text-meta);
-  color: var(--ds-ink-lo);
-}
-
-.unmodeled summary {
-  cursor: pointer;
-  font-size: var(--text-meta);
-  color: var(--ds-ink-lo);
-}
-
-.unmodeled ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  font-size: var(--text-meta);
+  .odds {
+    position: static;
+  }
 }
 
 .srOnly {
